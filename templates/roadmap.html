@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Roadmap — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Roadmap</p>
+  <h1>Where AI Prompt Star is headed</h1>
+  <p>A practical plan for turning this prompt library into a go-to tool for getting better results from AI. The roadmap is organized into phases so we can ship value early and often.</p>
+</section>
+
+<div class="panel roadmap-section">
+  <span class="phase-label">Now (MVP) — shipped</span>
+  <h2>Phase 0: Useful prompt library</h2>
+  <p class="muted">The foundation: a browsable set of high-quality prompts anyone can use immediately.</p>
+  <ul class="roadmap-list">
+    <li><strong>Curated prompt catalog</strong> — prompts across writing, coding, analysis, marketing, learning, and productivity.</li>
+    <li><strong>Sample data per prompt</strong> — each prompt includes example input and an example of good output.</li>
+    <li><strong>One-click test links</strong> — open a prompt in ChatGPT, Claude, Gemini, Copilot, or Perplexity.</li>
+    <li><strong>Copy-to-clipboard</strong> — quickly copy a prompt or its sample input.</li>
+    <li><strong>Search & category filter</strong> — find the right prompt fast.</li>
+    <li><strong>Roadmap & docs</strong> — transparent direction and easy local setup.</li>
+  </ul>
+</div>
+
+<div class="panel roadmap-section">
+  <span class="phase-label">Next</span>
+  <h2>Phase 1: Discoverability & prompt quality</h2>
+  <p class="muted">Make it easier to find the right prompt and trust that it works.</p>
+  <ul class="roadmap-list">
+    <li><strong>Tag-based filtering & sorting</strong> — filter by tag, use case, or difficulty.</li>
+    <li><strong>Prompt detail enrichment</strong> — add "when to use / when not to use", expected inputs, and variations.</li>
+    <li><strong>Prompt quality checklist</strong> — a consistent rubric (clear role, task, constraints, format, examples).</li>
+    <li><strong>More prompts</strong> — grow the catalog (data analysis, HR, sales, support, education).</li>
+    <li><strong>Model-specific notes</strong> — tips for how a prompt behaves in different engines.</li>
+    <li><strong>Feedback widget</strong> — "Was this prompt helpful?" to guide improvements.</li>
+  </ul>
+</div>
+
+<div class="panel roadmap-section">
+  <span class="phase-label">Planned</span>
+  <h2>Phase 2: Personalization & workflow</h2>
+  <p class="muted">Help people adapt prompts to their own work and reuse them.</p>
+  <ul class="roadmap-list">
+    <li><strong>Prompt builder with variables</strong> — fill in <code>{placeholders}</code> via a form and generate a ready-to-run prompt.</li>
+    <li><strong>Save favorites</strong> — bookmark prompts (local storage first, then accounts).</li>
+    <li><strong>Personal prompt library</strong> — user accounts to save, edit, and organize custom prompts.</li>
+    <li><strong>Prompt history & versioning</strong> — track edits and compare versions.</li>
+    <li><strong>Collections / playlists</strong> — grouped prompts for a workflow (e.g., "Launch a blog post").</li>
+    <li><strong>Export</strong> — copy as Markdown/JSON, or download a prompt pack.</li>
+  </ul>
+</div>
+
+<div class="panel roadmap-section">
+  <span class="phase-label">Planned</span>
+  <h2>Phase 3: Community & collaboration</h2>
+  <p class="muted">Let the best prompts surface through real use.</p>
+  <ul class="roadmap-list">
+    <li><strong>Community submissions</strong> — submit a prompt with sample input/output for review.</li>
+    <li><strong>Ratings & reviews</strong> — surface what actually works.</li>
+    <li><strong>Comments & improvement suggestions</strong> — iterate on prompts in the open.</li>
+    <li><strong>Team workspaces</strong> — shared prompt libraries for teams with roles/permissions.</li>
+    <li><strong>Public profiles & sharing</strong> — share a prompt or collection via link.</li>
+  </ul>
+</div>
+
+<div class="panel roadmap-section">
+  <span class="phase-label">Exploring</span>
+  <h2>Phase 4: Power features & integrations</h2>
+  <p class="muted">For advanced users and teams who want prompts in their workflow.</p>
+  <ul class="roadmap-list">
+    <li><strong>API</strong> — read/search prompts programmatically; export packs.</li>
+    <li><strong>Prompt testing & evaluation</strong> — run a prompt against sample cases and compare outputs (A/B notes).</li>
+    <li><strong>Prompt linting</strong> — automated checks for missing context, unclear output format, or risky instructions.</li>
+    <li><strong>Integrations</strong> — browser extension, Slack/Teams command, IDE snippet export.</li>
+    <li><strong>Localization</strong> — prompts and UI in multiple languages.</li>
+    <li><strong>Analytics (privacy-respecting)</strong> — see which prompts are used and where users get stuck.</li>
+  </ul>
+</div>
+
+<div class="panel">
+  <h2>Guiding principles</h2>
+  <ul class="roadmap-list">
+    <li><strong>Practical over flashy</strong> — every prompt should be copy-paste useful.</li>
+    <li><strong>Show, don't tell</strong> — real sample data and example outputs beat abstract advice.</li>
+    <li><strong>Engine-agnostic</strong> — prompts should work across major AI tools.</li>
+    <li><strong>Honest about limits</strong> — AI outputs need review; we don't oversell.</li>
+    <li><strong>Simple first</strong> — ship the smallest thing that helps, then iterate.</li>
+  </ul>
+</div>
+
+<div class="callout">
+  <p><strong>Want to influence the roadmap?</strong> Open an issue or PR on <a href="https://github.com/tyevs999/ai-prompt-star" target="_blank" rel="noopener">GitHub</a> with the prompt or feature you'd like to see.</p>
+</div>
+{% endblock %}

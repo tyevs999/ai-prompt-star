@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}AI Prompt Star — Ready-to-use AI prompts{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Prompt Library</p>
+  <h1>Better AI results start with a better prompt.</h1>
+  <p>Browse ready-to-use prompt templates with real sample data. Copy one, fill in your details, and test it in your favorite AI engine.</p>
+  <p class="stats"><strong>{{ total_count }}</strong> curated prompts across <strong>{{ categories|length }}</strong> categories.</p>
+</section>
+
+<form class="filters" method="get" action="{{ url_for('index') }}">
+  <div class="filter-group">
+    <label for="q">Search</label>
+    <input type="search" id="q" name="q" placeholder="Search prompts, goals, tags..." value="{{ q }}" />
+  </div>
+  <div class="filter-group">
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">All categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}" {% if cat == active_category %}selected{% endif %}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <button type="submit" class="btn">Filter</button>
+  </div>
+  {% if q or active_category %}
+  <div class="filter-group">
+    <label>&nbsp;</label>
+    <a class="btn btn-secondary" href="{{ url_for('index') }}">Clear</a>
+  </div>
+  {% endif %}
+</form>
+
+{% if prompts %}
+<div class="grid">
+  {% for p in prompts %}
+  <a class="card" href="{{ url_for('prompt_detail', prompt_id=p.id) }}">
+    <span class="card-category">{{ p.category }}</span>
+    <h3>{{ p.title }}</h3>
+    <p>{{ p.goal }}</p>
+    <div class="tags">
+      {% for tag in p.tags %}
+      <span class="tag">{{ tag }}</span>
+      {% endfor %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <p><strong>No prompts found.</strong></p>
+  <p>Try a different search term or <a href="{{ url_for('index') }}">clear filters</a>.</p>
+</div>
+{% endif %}
+{% endblock %}

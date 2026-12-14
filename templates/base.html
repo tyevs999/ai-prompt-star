@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}AI Prompt Star{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="{{ url_for('index') }}">
+          <span class="brand-mark">★</span>
+          <span class="brand-name">AI Prompt Star</span>
+        </a>
+        <nav class="nav">
+          <a href="{{ url_for('index') }}" class="nav-link">Prompts</a>
+          <a href="{{ url_for('roadmap') }}" class="nav-link">Roadmap</a>
+          <a href="https://github.com/tyevs999/ai-prompt-star" class="nav-link" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p><strong>AI Prompt Star</strong> — ready-to-use prompts with sample data. Test them in your favorite AI engine.</p>
+        <p class="muted">Built with Flask. Prompts are examples — review outputs before using them in production.</p>
+      </div>
+    </footer>
+  </body>
+</html>
