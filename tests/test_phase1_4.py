@@ -44,6 +44,9 @@ def test_builder_collections_favorites_pages():
     r = client.get('/api/master-prompt')
     assert r.status_code == 200
     assert b'Copy-Ready Prompt Template' in r.data
+    r = client.get('/stats')
+    assert r.status_code == 200
+    assert b'Usage & library stats' in r.data
 
 
 def test_submission_flow_and_moderation(tmp_path, monkeypatch):

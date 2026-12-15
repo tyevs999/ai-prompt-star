@@ -510,6 +510,38 @@ def api_stats():
     })
 
 
+@app.get("/stats")
+def stats_page():
+    prompts = get_all_prompts()
+    ratings = _read_json(RATINGS_FILE, {})
+    feedback = _read_json(FEEDBACK_FILE, [])
+    subs = _read_json(SUBMISSIONS_FILE, [])
+    events = _read_json(EVENTS_FILE, [])
+    # top viewed
+    view_counts = {}
+    for e in events:
+        if e.get('kind') == 'view_prompt':
+            pid = (e.get('payload') or {}).get('prompt_id')
+            if pid:
+                view_counts[pid] = view_counts.get(pid, 0) + 1
+    top = sorted(view_counts.items(), key=lambda x: x[1], reverse=True)[:10]
+    top_views = []
+    for pid, count in top:
+        p = get_prompt_by_id(pid)
+        top_views.append({"prompt_id": pid, "count": count, "title": p.title if p else pid})
+    recent_events = list(reversed(events[-20:]))
+    stats = {
+        "prompts": len(prompts),
+        "categories": len(get_categories()),
+        "tags": len(get_all_tags()),
+        "ratings_count": sum(len(v) for v in ratings.values()),
+        "feedback_count": len(feedback),
+        "submissions_count": len(subs),
+        "events_count": len(events),
+    }
+    return render_template("stats.html", stats=stats, top_views=top_views, recent_events=recent_events)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}

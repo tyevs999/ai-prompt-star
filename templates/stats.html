@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Stats — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Local stats</p>
+  <h1>Usage & library stats</h1>
+  <p>Privacy-respecting local stats (stored in <code>data/</code> on this server). No third-party tracking.</p>
+</section>
+
+<div class="grid" style="margin-bottom: 20px;">
+  <div class="card" style="cursor:default;">
+    <span class="card-category">Library</span>
+    <h3>{{ stats.prompts }}</h3>
+    <p>Prompts in catalog</p>
+  </div>
+  <div class="card" style="cursor:default;">
+    <span class="card-category">Library</span>
+    <h3>{{ stats.categories }}</h3>
+    <p>Categories</p>
+  </div>
+  <div class="card" style="cursor:default;">
+    <span class="card-category">Library</span>
+    <h3>{{ stats.tags }}</h3>
+    <p>Tags</p>
+  </div>
+  <div class="card" style="cursor:default;">
+    <span class="card-category">Activity</span>
+    <h3>{{ stats.events_count }}</h3>
+    <p>Events logged</p>
+  </div>
+  <div class="card" style="cursor:default;">
+    <span class="card-category">Feedback</span>
+    <h3>{{ stats.feedback_count }}</h3>
+    <p>Feedback entries</p>
+  </div>
+  <div class="card" style="cursor:default;">
+    <span class="card-category">Ratings</span>
+    <h3>{{ stats.ratings_count }}</h3>
+    <p>Ratings submitted</p>
+  </div>
+  <div class="card" style="cursor:default;">
+    <span class="card-category">Community</span>
+    <h3>{{ stats.submissions_count }}</h3>
+    <p>Prompt submissions</p>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel">
+      <h2>Top viewed prompts (local)</h2>
+      {% if top_views %}
+      <ul class="tips-list">
+        {% for item in top_views %}
+        <li><strong>{{ item.count }}</strong> views — <a href="{{ url_for('prompt_detail', prompt_id=item.prompt_id) }}">{{ item.title }}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No views logged yet. Open a prompt page to generate view events.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>Recent events</h2>
+      {% if recent_events %}
+      <ul class="tips-list">
+        {% for e in recent_events %}
+        <li><code>{{ e.ts }}</code> — <strong>{{ e.kind }}</strong> <span class="muted">{{ e.payload }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No events yet.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-aside">
+    <section class="panel">
+      <h2>API</h2>
+      <ul class="tips-list">
+        <li><a href="{{ url_for('api_stats') }}" target="_blank" rel="noopener">/api/stats (JSON)</a></li>
+        <li><a href="{{ url_for('api_index') }}" target="_blank" rel="noopener">/api (index)</a></li>
+        <li><a href="{{ url_for('api_prompts') }}" target="_blank" rel="noopener">/api/prompts</a></li>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Notes</h2>
+      <p class="muted">This demo stores analytics/feedback/submissions in local JSON files under <code>data/</code> (gitignored). For production, use a database, authentication, and a privacy policy.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}
