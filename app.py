@@ -104,6 +104,16 @@ def _load_master_prompt() -> str:
 
 
 
+def _prompt_of_the_day():
+    prompts = get_all_prompts()
+    if not prompts:
+        return None
+    day = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    # stable daily pick
+    idx = sum(ord(c) for c in day) % len(prompts)
+    return prompts[idx]
+
+
 @app.get("/")
 def index():
     q = (request.args.get("q") or "").strip().lower()
@@ -150,6 +160,7 @@ def index():
         q=q,
         total_count=len(get_all_prompts()),
         result_count=len(prompts),
+        featured=_prompt_of_the_day(),
     )
 
 

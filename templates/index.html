@@ -20,6 +20,15 @@
       </div>
     </div>
   </div>
+
+  {% if featured and not q and not active_category and not active_tag and not active_difficulty %}
+  <div class="panel" style="margin-top:20px;">
+    <p class="card-category" style="margin-bottom:8px;">Prompt of the day</p>
+    <h2 style="margin:0 0 8px; font-size:1.25rem;"><a href="{{ url_for('prompt_detail', prompt_id=featured.id) }}">{{ featured.title }}</a></h2>
+    <p class="muted" style="margin:0 0 10px;">{{ featured.goal }}</p>
+    <div class="tags">{% for tag in featured.tags[:6] %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
+  </div>
+  {% endif %}
 </section>
 
 <form class="filters" method="get" action="{{ url_for('index') }}">
