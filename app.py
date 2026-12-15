@@ -237,6 +237,26 @@ def api_master_prompt():
     return Response(_load_master_prompt(), mimetype="text/markdown")
 
 
+@app.get("/api")
+def api_index():
+    return jsonify({
+        "name": "AI Prompt Star API",
+        "version": 1,
+        "endpoints": [
+            {"method": "GET", "path": "/api/prompts", "description": "List prompts. Filters: q, category, tag"},
+            {"method": "GET", "path": "/api/prompts/<id>", "description": "Get one prompt as JSON"},
+            {"method": "GET", "path": "/api/prompts/<id>/export.md", "description": "Download prompt as Markdown"},
+            {"method": "GET", "path": "/api/prompts/<id>/export.json", "description": "Download prompt as JSON"},
+            {"method": "GET", "path": "/api/export.json", "description": "Export all prompts as JSON"},
+            {"method": "GET", "path": "/api/lint/<id>", "description": "Prompt quality/lint check"},
+            {"method": "GET", "path": "/api/master-prompt", "description": "Universal master prompt (Markdown)"},
+            {"method": "GET", "path": "/api/stats", "description": "Local stats"},
+            {"method": "POST", "path": "/api/feedback", "description": "Submit helpful/not-helpful feedback"},
+            {"method": "POST", "path": "/api/ratings", "description": "Submit 1-5 rating"},
+        ]
+    })
+
+
 @app.get("/builder")
 def builder():
     # Builder page: pick a prompt and fill placeholders.

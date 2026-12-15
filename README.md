@@ -62,6 +62,7 @@ Then open http://127.0.0.1:5000.
 - `GET /api/export.json` — export all prompts
 - `GET /api/lint/<id>` — prompt quality/lint check
 - `GET /api/master-prompt` — master prompt (Markdown)
+- `GET /api` — API index
 - `GET /api/stats` — local stats
 - `POST /api/feedback` — helpful/not-helpful feedback
 - `POST /api/ratings` — 1-5 rating

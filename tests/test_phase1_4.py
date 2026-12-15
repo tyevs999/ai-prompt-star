@@ -127,3 +127,15 @@ def test_tags_present():
     tags = get_all_tags()
     assert 'sql' in tags
     assert len(tags) >= 20
+
+
+def test_api_index_and_prompt_copy_fields():
+    client = app.test_client()
+    r = client.get('/api')
+    assert r.status_code == 200
+    data = r.get_json()
+    assert data['name'] == 'AI Prompt Star API'
+    paths = [e['path'] for e in data['endpoints']]
+    assert '/api/prompts' in paths
+    assert '/api/master-prompt' in paths
+
