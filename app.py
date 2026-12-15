@@ -94,6 +94,15 @@ def _get_collection(collection_id: str):
             return c
     return None
 
+def _load_master_prompt() -> str:
+    # Prefer master_prompt.md; fall back to system_prompt.md.
+    for name in ["master_prompt.md", "system_prompt.md"]:
+        p = Path(__file__).parent / name
+        if p.exists():
+            return p.read_text()
+    return "Master prompt file not found."
+
+
 
 @app.get("/")
 def index():
@@ -171,6 +180,61 @@ def prompt_detail(prompt_id: str):
 @app.get("/roadmap")
 def roadmap():
     return render_template("roadmap.html")
+
+
+@app.get("/generator")
+def generator():
+    master = _load_master_prompt()
+    fields = [
+        ("topic", "Topic / task", "e.g., Write a product launch announcement", 2),
+        ("goal", "Goal", "What outcome do you want?", 2),
+        ("target_audience", "Target audience", "Who will use or receive this?", 2),
+        ("context", "Context / constraints", "Background, facts, limits, do/don'ts...", 4),
+        ("industry", "Industry / domain", "e.g., SaaS, healthcare, education", 1),
+        ("preferred_format", "Preferred output format", "e.g., table, bullets, JSON, email", 2),
+        ("tone", "Tone", "e.g., clear, friendly, formal", 1),
+        ("tools_or_platforms", "Tools / platforms", "e.g., ChatGPT, Claude, Slack, Python", 1),
+        ("extra", "Extra requirements", "Anything else the prompt must include", 3),
+    ]
+    example_values = {
+        "topic": "Trial-to-paid onboarding email sequence",
+        "goal": "Help small-business users send their first invoice and understand the paid plan",
+        "target_audience": "Owners of US-based service businesses with 1–10 employees",
+        "context": "A bookkeeping SaaS offers a 14-day trial. Features: invoice creation, payment reminders, basic revenue reports. Avoid unsupported claims.",
+        "industry": "B2B SaaS (bookkeeping)",
+        "preferred_format": "Three emails with subject, send timing, and one primary CTA each",
+        "tone": "Helpful, concise, non-pushy",
+        "tools_or_platforms": "ChatGPT, Claude, Gemini, Copilot, Perplexity",
+        "extra": "Keep emails under 130 words; flag assumptions.",
+    }
+    # Allow prefill via query params (used by "Remix in Generator").
+    prefill = {}
+    for name, *_ in fields:
+        v = (request.args.get(name) or "").strip()
+        if v:
+            prefill[name] = v
+    # Convenience: ?prompt=<id> prefills based on an existing prompt.
+    source_prompt = None
+    prompt_id = (request.args.get("prompt") or "").strip()
+    if prompt_id:
+        source_prompt = get_prompt_by_id(prompt_id)
+        if source_prompt and not prefill:
+            prefill = {
+                "topic": source_prompt.title,
+                "goal": source_prompt.goal,
+                "target_audience": "People who need help with " + source_prompt.category.lower(),
+                "context": f"Category: {source_prompt.category}. Existing prompt template for reference:\n{source_prompt.prompt_template}\n\nSample input:\n{source_prompt.sample_input}",
+                "preferred_format": source_prompt.expected_output_format or "A clear, structured response",
+                "tone": "Clear, practical, and professional",
+                "tools_or_platforms": "ChatGPT, Claude, Gemini, Copilot, Perplexity",
+                "extra": "Keep the core prompt portable across major AI engines. Include clear {placeholders}.",
+            }
+    return render_template("generator.html", master_prompt=master, fields=fields, example_values=example_values, engines=AI_ENGINES, prefill=prefill, source_prompt=source_prompt)
+
+
+@app.get("/api/master-prompt")
+def api_master_prompt():
+    return Response(_load_master_prompt(), mimetype="text/markdown")
 
 
 @app.get("/builder")

@@ -20,6 +20,7 @@ A small Flask app for discovering **ready-to-use AI prompt templates** with samp
 - **Collections**: curated workflow playlists.
 - **Community (local demo)**: submit prompts, moderation queue, ratings and feedback.
 - **Power features**: JSON API, prompt lint endpoint, Markdown/JSON export, local privacy-respecting event log.
+- **Universal Prompt Generator**: master prompt (`master_prompt.md`) turned into a web generator + API (`/generator`, `/api/master-prompt`).
 - Roadmap page documenting shipped phases.
 
 ## Quick start
@@ -45,6 +46,7 @@ Then open http://127.0.0.1:5000.
 - `/` — prompt library (search/filter/sort)
 - `/prompts/<id>` — prompt detail (copy, test links, builder link, feedback/rating, export)
 - `/builder` — fill `{placeholders}` to generate a prompt
+- `/generator` — universal master-prompt generator (prefill from an existing prompt via `?prompt=<id>`)
 - `/favorites` — localStorage favorites
 - `/collections` — workflow prompt collections
 - `/submit` — submit a prompt (local demo)
@@ -59,6 +61,7 @@ Then open http://127.0.0.1:5000.
 - `GET /api/prompts/<id>/export.json` — JSON export
 - `GET /api/export.json` — export all prompts
 - `GET /api/lint/<id>` — prompt quality/lint check
+- `GET /api/master-prompt` — master prompt (Markdown)
 - `GET /api/stats` — local stats
 - `POST /api/feedback` — helpful/not-helpful feedback
 - `POST /api/ratings` — 1-5 rating

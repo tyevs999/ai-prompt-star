@@ -6,6 +6,20 @@
   <h1>Better AI results start with a better prompt.</h1>
   <p>Browse ready-to-use prompt templates with real sample data. Copy one, fill in your details, and test it in your favorite AI engine.</p>
   <p class="stats"><strong>{{ total_count }}</strong> curated prompts across <strong>{{ categories|length }}</strong> categories. Showing <strong>{{ result_count }}</strong>.</p>
+
+  <div class="panel" style="margin-top:20px; background:linear-gradient(180deg,#fffaf7,#ffffff);">
+    <div style="display:flex; gap:16px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap;">
+      <div style="max-width:760px;">
+        <p class="card-category" style="margin-bottom:8px;">New</p>
+        <h2 style="margin:0 0 8px; font-size:1.3rem;">Universal Prompt Generator</h2>
+        <p class="muted" style="margin:0;">Need a prompt that isn't in the library? Use the master prompt generator to create a complete, reusable prompt template for any task — with sample input, example output, and customization tips.</p>
+      </div>
+      <div class="copy-row" style="margin-top:0;">
+        <a class="btn" href="{{ url_for('generator') }}">Open generator</a>
+        <a class="btn btn-secondary" href="{{ url_for('api_master_prompt') }}" target="_blank" rel="noopener">View master prompt</a>
+      </div>
+    </div>
+  </div>
 </section>
 
 <form class="filters" method="get" action="{{ url_for('index') }}">

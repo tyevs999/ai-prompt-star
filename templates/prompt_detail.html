@@ -28,6 +28,7 @@
         <button class="copy-btn" data-copy-target="prompt-template">Copy prompt</button>
         <button class="copy-btn" id="save-favorite" data-prompt-id="{{ prompt.id }}" data-prompt-title="{{ prompt.title }}">Save to favorites</button>
         <a class="copy-btn" href="{{ url_for('builder', prompt=prompt.id) }}" style="text-decoration:none;">Open in builder</a>
+        <a class="copy-btn" href="{{ url_for('generator', prompt=prompt.id) }}" style="text-decoration:none;">Remix in generator</a>
         <span class="copy-status" id="status-prompt-template"></span>
       </div>
     </section>

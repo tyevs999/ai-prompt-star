@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Master Prompt Generator — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Generator</p>
+  <h1>Universal Prompt Generator</h1>
+  <p>Use this master prompt to generate high-quality, reusable prompt templates for any task. Fill in your details, copy the prompt, and run it in your favorite AI engine.</p>
+  {% if source_prompt %}
+  <p class="stats">Remixing from: <strong><a href="{{ url_for('prompt_detail', prompt_id=source_prompt.id) }}">{{ source_prompt.title }}</a></strong>. Adjust the fields and generate a new prompt.</p>
+  {% endif %}
+</section>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel">
+      <h2>Your request</h2>
+      <p class="muted" style="margin-bottom:12px;">Fill these in to customize the generator prompt. Leave blank any field you don't need.</p>
+      <div id="fields">
+        {% for name, label, placeholder, rows in fields %}
+        <div style="margin-bottom:12px;">
+          <label for="f-{{name}}" style="display:block; font-weight:600; margin-bottom:4px;">{{label}}</label>
+          <textarea id="f-{{name}}" data-name="{{name}}" rows="{{rows}}" placeholder="{{placeholder}}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:var(--sans);">{{ prefill.get(name, '') }}</textarea>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="copy-row">
+        <button class="copy-btn" id="fill-example" type="button">Fill example</button>
+        <button class="copy-btn" id="clear" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Copy-ready generator prompt</h2>
+      <p class="muted" style="margin-bottom:12px;">This combines the master prompt with your inputs. Paste it into any AI engine.</p>
+      <pre class="prompt-block" id="generated"></pre>
+      <div class="copy-row">
+        <button class="copy-btn" id="copy-generated" type="button">Copy prompt</button>
+        <span class="copy-status" id="copy-status"></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Master prompt template (reference)</h2>
+      <p class="muted" style="margin-bottom:12px;">The underlying prompt engineering system used by this generator. You can also copy it directly.</p>
+      <details>
+        <summary>Show master prompt</summary>
+        <pre class="sample-block" id="master-raw" style="margin-top:12px;">{{ master_prompt }}</pre>
+      </details>
+      <div class="copy-row">
+        <button class="copy-btn" id="copy-master" type="button">Copy master prompt</button>
+        <a class="copy-btn" href="{{ url_for('api_master_prompt') }}" style="text-decoration:none;" target="_blank" rel="noopener">View as API/text</a>
+        <span class="copy-status" id="master-status"></span>
+      </div>
+    </section>
+  </div>
+
+  <aside class="detail-aside">
+    <section class="panel">
+      <h2>Test in an AI engine</h2>
+      <p class="muted" style="margin-bottom:14px;">Open your generated prompt in an engine. (Uses the current generated text.)</p>
+      <ul class="engine-list">
+        {% for engine in engines %}
+        <li>
+          <a class="engine-link engine-dynamic" data-template="{{ engine.url_template }}" href="#" target="_blank" rel="noopener">
+            <span>{{ engine.name }}</span>
+            <span class="arrow">↗</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="engine-note">If a link opens blank, copy the prompt and paste it in.</p>
+    </section>
+
+    <section class="panel">
+      <h2>How to use</h2>
+      <ol class="tips-list">
+        <li>Describe the prompt you want (topic, goal, audience, context).</li>
+        <li>Copy the generated prompt.</li>
+        <li>Paste into ChatGPT/Claude/Gemini/Copilot/Perplexity.</li>
+        <li>Review the result and iterate (ask for constraints, examples, or a shorter version).</li>
+      </ol>
+    </section>
+
+    <section class="panel">
+      <h2>What you get</h2>
+      <ul class="tips-list">
+        <li>Copy-ready prompt template with placeholders</li>
+        <li>Sample input and example output</li>
+        <li>Customization tips (beginner/advanced/platform)</li>
+        <li>Quality notes, difficulty, tags, related ideas</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<script>
+  const master = {{ master_prompt|tojson }};
+  const example = {{ example_values|tojson }};
+  function val(name){ const el = document.querySelector('[data-name="'+name+'"]'); return el ? el.value.trim() : ''; }
+  function render(){
+    const lines = [];
+    lines.push(master.trim());
+    lines.push('\n\n---\n\n## My request (fill the prompt using these details)\n');
+    const mapping = [
+      ['topic','Topic/task'],
+      ['goal','Goal'],
+      ['target_audience','Target audience'],
+      ['context','Context/constraints'],
+      ['industry','Industry/domain'],
+      ['preferred_format','Preferred output format'],
+      ['tone','Tone'],
+      ['tools_or_platforms','Tools/platforms'],
+      ['extra','Extra requirements']
+    ];
+    mapping.forEach(([k,label]) => {
+      const v = val(k);
+      if (v) lines.push('- ' + label + ': ' + v);
+    });
+    const any = mapping.some(([k]) => val(k));
+    if (!any) lines.push('- (Add your topic, goal, audience, and context above, then regenerate/copy.)');
+    lines.push('\nPlease generate the complete 10-section result now.');
+    const text = lines.join('\n');
+    document.getElementById('generated').textContent = text;
+    document.querySelectorAll('.engine-dynamic').forEach(a => {
+      const tpl = a.getAttribute('data-template');
+      a.href = tpl.replace('{prompt}', encodeURIComponent(text));
+    });
+  }
+  document.querySelectorAll('[data-name]').forEach(el => el.addEventListener('input', render));
+  render();
+
+  document.getElementById('copy-generated').addEventListener('click', async () => {
+    const text = document.getElementById('generated').textContent;
+    const s = document.getElementById('copy-status');
+    try { await navigator.clipboard.writeText(text); s.textContent='Copied!'; } catch(e){ s.textContent='Copy failed'; }
+    setTimeout(()=>s.textContent='',2000);
+  });
+  document.getElementById('copy-master').addEventListener('click', async () => {
+    const s = document.getElementById('master-status');
+    try { await navigator.clipboard.writeText(master); s.textContent='Copied!'; } catch(e){ s.textContent='Copy failed'; }
+    setTimeout(()=>s.textContent='',2000);
+  });
+  document.getElementById('fill-example').addEventListener('click', () => {
+    Object.keys(example).forEach(k => { const el = document.querySelector('[data-name="'+k+'"]'); if (el) el.value = example[k]; });
+    render();
+  });
+  document.getElementById('clear').addEventListener('click', () => {
+    document.querySelectorAll('[data-name]').forEach(el => el.value='');
+    render();
+  });
+</script>
+{% endblock %}

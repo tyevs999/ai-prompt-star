@@ -35,6 +35,15 @@ def test_builder_collections_favorites_pages():
     assert client.get('/collections').status_code == 200
     assert client.get('/collections/launch-a-blog-post').status_code == 200
     assert client.get('/favorites').status_code == 200
+    r = client.get('/generator')
+    assert r.status_code == 200
+    assert b'Universal Prompt Generator' in r.data
+    r = client.get('/generator?prompt=blog-post-draft')
+    assert r.status_code == 200
+    assert b'Remixing from:' in r.data
+    r = client.get('/api/master-prompt')
+    assert r.status_code == 200
+    assert b'Copy-Ready Prompt Template' in r.data
 
 
 def test_submission_flow_and_moderation(tmp_path, monkeypatch):
