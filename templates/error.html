@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }} — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero" style="padding-bottom:10px;">
+  <p class="card-category" style="margin-bottom: 14px;">Error {{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  <div class="copy-row" style="margin-top:16px;">
+    <a class="btn" href="{{ url_for('index') }}">Go to prompts</a>
+    <a class="btn btn-secondary" href="{{ url_for('api_index') }}">API index</a>
+  </div>
+</section>
+{% endblock %}

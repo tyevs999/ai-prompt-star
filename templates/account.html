@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Account — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero" style="padding-bottom:10px;">
+  <p class="card-category" style="margin-bottom: 14px;">Account</p>
+  <h1>Your account</h1>
+  <p>Signed in as <strong>{{ current_user.email }}</strong> (role: {{ current_user.role }}).</p>
+</section>
+<div class="panel" style="max-width:560px;">
+  <form method="post" action="{{ url_for('logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <button class="btn" type="submit">Log out</button>
+  </form>
+  {% if current_user.role == 'admin' %}
+  <p style="margin-top:14px;"><a href="{{ url_for('submissions') }}">Go to moderation queue</a></p>
+  {% endif %}
+</div>
+{% endblock %}

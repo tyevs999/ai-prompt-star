@@ -3,12 +3,15 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote_plus
 
-from flask import Flask, abort, jsonify, render_template, request, redirect, url_for, Response
+from flask import Flask, abort, jsonify, render_template, request, redirect, url_for, Response, session, g
+
+import db
 
 from prompts_data import (
     AI_ENGINES,
@@ -21,33 +24,124 @@ from prompts_data import (
 )
 
 app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ.get("PROMPT_STAR_SECRET_KEY", "dev-insecure-change-me")
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("PROMPT_STAR_SECURE_COOKIES", "").lower() in {"1", "true", "yes"}
+app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("PROMPT_STAR_MAX_CONTENT_LENGTH", str(256 * 1024)))  # 256KB default
+app.config["RATELIMIT_WINDOW_SECONDS"] = int(os.environ.get("PROMPT_STAR_RATELIMIT_WINDOW", "60"))
+app.config["RATELIMIT_MAX_REQUESTS"] = int(os.environ.get("PROMPT_STAR_RATELIMIT_MAX", "120"))
 
-DATA_DIR = Path(os.environ.get("PROMPT_STAR_DATA_DIR", Path(__file__).parent / "data"))
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-SUBMISSIONS_FILE = DATA_DIR / "submissions.json"
-FEEDBACK_FILE = DATA_DIR / "feedback.json"
-RATINGS_FILE = DATA_DIR / "ratings.json"
-EVENTS_FILE = DATA_DIR / "events.json"
+# Ensure DB exists for both tests and local runs.
+db.init_db()
 
-
-def _read_json(path: Path, default):
-    if not path.exists():
-        return default
-    try:
-        return json.loads(path.read_text())
-    except Exception:
-        return default
+# --- Simple in-memory rate limit (per IP). Suitable for single-process deploy; use Redis/WAF for multi-process. ---
+_RATE_BUCKETS: dict[str, list[float]] = {}
 
 
-def _write_json(path: Path, data):
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+def _rate_limit_ok(key: str) -> bool:
+    import time
+    now = time.time()
+    window = app.config["RATELIMIT_WINDOW_SECONDS"]
+    max_req = app.config["RATELIMIT_MAX_REQUESTS"]
+    bucket = [t for t in _RATE_BUCKETS.get(key, []) if now - t < window]
+    if len(bucket) >= max_req:
+        _RATE_BUCKETS[key] = bucket
+        return False
+    bucket.append(now)
+    _RATE_BUCKETS[key] = bucket
+    # opportunistic cleanup
+    if len(_RATE_BUCKETS) > 5000:
+        stale = [k for k, v in _RATE_BUCKETS.items() if not v or now - v[-1] > window]
+        for k in stale[:2000]:
+            _RATE_BUCKETS.pop(k, None)
+    return True
+
+
+@app.before_request
+def _security_and_limits():
+    # Basic rate limiting for all requests (tighter for POSTs).
+    ip = request.headers.get('X-Forwarded-For', request.remote_addr or 'unknown').split(',')[0].strip()
+    key = f"{ip}:{'POST' if request.method == 'POST' else 'GET'}"
+    limit = 30 if request.method == 'POST' else app.config["RATELIMIT_MAX_REQUESTS"]
+    # inline check with custom limit
+    import time
+    now = time.time()
+    window = app.config["RATELIMIT_WINDOW_SECONDS"]
+    bucket = [t for t in _RATE_BUCKETS.get(key, []) if now - t < window]
+    if len(bucket) >= limit:
+        _RATE_BUCKETS[key] = bucket
+        abort(429, description='Too many requests. Please slow down and try again.')
+    bucket.append(now)
+    _RATE_BUCKETS[key] = bucket
+
+
+@app.after_request
+def _security_headers(resp):
+    resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    resp.headers.setdefault('X-Frame-Options', 'DENY')
+    resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    resp.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    # CSP: allow self + inline scripts/styles used by current templates (kept pragmatic).
+    resp.headers.setdefault('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+    if request.is_secure or app.config.get('SESSION_COOKIE_SECURE'):
+        resp.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    return resp
 
 
 def _log_event(kind: str, payload: dict):
-    events = _read_json(EVENTS_FILE, [])
-    events.append({"ts": datetime.now(timezone.utc).isoformat(), "kind": kind, "payload": payload})
-    # keep last 500
-    _write_json(EVENTS_FILE, events[-500:])
+    try:
+        user = getattr(g, 'current_user', None)
+        enriched = dict(payload)
+        if user:
+            enriched.setdefault('user_id', user['id'])
+        db.log_event(kind, enriched)
+    except Exception:
+        # Never break the request because of analytics logging.
+        pass
+
+
+@app.before_request
+def _load_current_user():
+    token = session.get('session_token')
+    g.current_user = db.get_session_user(token)
+
+
+@app.context_processor
+def _inject_globals():
+    return {
+        'current_user': getattr(g, 'current_user', None),
+        'csrf_token': session.get('csrf_token', ''),
+    }
+
+
+def _ensure_csrf_token() -> str:
+    token = session.get('csrf_token')
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session['csrf_token'] = token
+    return token
+
+
+def _csrf_ok() -> bool:
+    sent = request.form.get('csrf_token') or request.headers.get('X-CSRF-Token') or ''
+    token = session.get('csrf_token') or ''
+    return bool(token) and secrets.compare_digest(sent, token)
+
+
+def _require_login():
+    if not getattr(g, 'current_user', None):
+        return redirect(url_for('login', next=request.path))
+    return None
+
+
+def _require_admin():
+    user = getattr(g, 'current_user', None)
+    if not user:
+        return redirect(url_for('login', next=request.path))
+    if user.get('role') != 'admin':
+        abort(403)
+    return None
 
 
 def _prompt_quality(prompt) -> dict:
@@ -164,27 +258,47 @@ def index():
     )
 
 
+STACK_OPTIONS = [
+    {"id": "generic", "label": "Generic / no stack", "instruction": ""},
+    {"id": "python-fastapi", "label": "Python / FastAPI", "instruction": "Target stack: Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, pytest, Ruff. Prefer type hints and modern async patterns."},
+    {"id": "node-nextjs", "label": "Node.js / Next.js (TypeScript)", "instruction": "Target stack: Node.js 22+, Next.js App Router, TypeScript, React, Tailwind CSS, Prisma, Vitest/Playwright. Prefer server components and modern ESM."},
+    {"id": "go-fiber", "label": "Go / Fiber", "instruction": "Target stack: Go 1.23+, Fiber, sqlc or GORM, PostgreSQL, Go test. Prefer idiomatic Go, context handling, and clear error returns."},
+    {"id": "java-spring", "label": "Java / Spring Boot", "instruction": "Target stack: Java 21, Spring Boot 3, Spring Web, JPA/Hibernate, Maven/Gradle, JUnit 5. Prefer records, modern Java features, and layered architecture."},
+    {"id": "dotnet-aspnet", "label": ".NET / ASP.NET Core", "instruction": "Target stack: .NET 8/9, ASP.NET Core Minimal APIs, Entity Framework Core, C#, xUnit. Prefer async/await, dependency injection, and modern C# patterns."},
+]
+
+
+def _apply_stack(text: str, stack_id: str) -> str:
+    stack = next((s for s in STACK_OPTIONS if s["id"] == stack_id), None)
+    if not stack or not stack["instruction"] or stack_id == "generic":
+        return text
+    return text.rstrip() + "\n\n---\nStack preference:\n" + stack["instruction"] + "\nAdapt examples, commands, libraries, and code to this stack when relevant."
+
+
 @app.get("/prompts/<prompt_id>")
 def prompt_detail(prompt_id: str):
     prompt = get_prompt_by_id(prompt_id)
     if prompt is None:
         abort(404)
-    engine_links = build_engine_links(prompt.prompt_template)
-    filled_prompt = prompt.prompt_template + "\n\n---\nHere is my input:\n" + prompt.sample_input
+    stack_id = (request.args.get('stack') or 'generic').strip()
+    prompt_text = _apply_stack(prompt.prompt_template, stack_id)
+    filled_prompt = _apply_stack(prompt.prompt_template + "\n\n---\nHere is my input:\n" + prompt.sample_input, stack_id)
+    engine_links = build_engine_links(prompt_text)
     engine_links_filled = build_engine_links(filled_prompt)
-    ratings = _read_json(RATINGS_FILE, {})
-    prompt_ratings = ratings.get(prompt_id, [])
-    avg_rating = round(sum(r["rating"] for r in prompt_ratings) / len(prompt_ratings), 2) if prompt_ratings else None
-    _log_event("view_prompt", {"prompt_id": prompt_id})
+    avg_rating, rating_count = db.get_rating_summary(prompt_id)
+    _log_event("view_prompt", {"prompt_id": prompt_id, "stack": stack_id})
     return render_template(
         "prompt_detail.html",
         prompt=prompt,
+        prompt_text=prompt_text,
         engine_links=engine_links,
         engine_links_filled=engine_links_filled,
         engines=AI_ENGINES,
         quality=_prompt_quality(prompt),
         avg_rating=avg_rating,
-        rating_count=len(prompt_ratings),
+        rating_count=rating_count,
+        stack_options=STACK_OPTIONS,
+        active_stack=stack_id,
     )
 
 
@@ -268,6 +382,16 @@ def master_prompt_page():
     return render_template('master_prompt.html', master_prompt=master, system_prompt=system)
 
 
+@app.get("/healthz")
+def healthz():
+    try:
+        db.get_stats()
+        db_ok = True
+    except Exception:
+        db_ok = False
+    return jsonify({"ok": db_ok, "db": db_ok, "version": 2})
+
+
 @app.get("/api")
 def api_index():
     return jsonify({
@@ -287,6 +411,7 @@ def api_index():
             {"method": "GET", "path": "/api/master-prompt", "description": "Universal master prompt (Markdown)"},
             {"method": "GET", "path": "/api/system-prompt", "description": "System prompt version (Markdown)"},
             {"method": "GET", "path": "/api/stats", "description": "Local stats"},
+            {"method": "GET", "path": "/healthz", "description": "Health check"},
             {"method": "POST", "path": "/api/feedback", "description": "Submit helpful/not-helpful feedback"},
             {"method": "POST", "path": "/api/ratings", "description": "Submit 1-5 rating"},
         ]
@@ -299,10 +424,13 @@ def builder():
     prompts = get_all_prompts()
     selected_id = (request.args.get("prompt") or (prompts[0].id if prompts else "")).strip()
     selected = get_prompt_by_id(selected_id) or (prompts[0] if prompts else None)
+    stack_id = (request.args.get('stack') or 'generic').strip()
     placeholders = []
+    template_text = ''
     if selected:
-        placeholders = sorted(set(re.findall(r"\{([a-zA-Z0-9_]+)\}", selected.prompt_template)))
-    return render_template("builder.html", prompts=prompts, selected=selected, placeholders=placeholders)
+        template_text = _apply_stack(selected.prompt_template, stack_id)
+        placeholders = sorted(set(re.findall(r"\{([a-zA-Z0-9_]+)\}", template_text)))
+    return render_template("builder.html", prompts=prompts, selected=selected, placeholders=placeholders, stack_options=STACK_OPTIONS, active_stack=stack_id, template_text=template_text)
 
 
 @app.get("/favorites")
@@ -377,15 +505,21 @@ def export_collection_md(collection_id: str):
 
 @app.get("/submit")
 def submit_prompt():
+    _ensure_csrf_token()
     return render_template("submit.html", categories=get_categories())
 
 
 @app.post("/submit")
 def submit_prompt_post():
+    _ensure_csrf_token()
+    if not _csrf_ok():
+        abort(400, description='Invalid CSRF token')
     submission = {
         "id": str(uuid.uuid4()),
         "status": "pending",
         "submitted_at": datetime.now(timezone.utc).isoformat(),
+        "reviewed_at": None,
+        "user_id": (g.current_user["id"] if getattr(g, 'current_user', None) else None),
         "title": (request.form.get("title") or "").strip(),
         "category": (request.form.get("category") or "").strip(),
         "goal": (request.form.get("goal") or "").strip(),
@@ -397,43 +531,44 @@ def submit_prompt_post():
         "author_name": (request.form.get("author_name") or "").strip(),
         "tested_engines": (request.form.get("tested_engines") or "").strip(),
     }
+    limits = {"title": 160, "category": 60, "goal": 400, "prompt_template": 12000, "sample_input": 8000, "sample_output": 8000, "tips": 2000, "tags": 400, "author_name": 120, "tested_engines": 200}
     errors = []
     for field in ["title", "category", "goal", "prompt_template", "sample_input", "sample_output"]:
         if not submission[field]:
             errors.append(f"{field} is required")
+    for field, limit in limits.items():
+        if len(submission[field]) > limit:
+            errors.append(f"{field} is too long (max {limit} chars)")
     if errors:
         return render_template("submit.html", categories=get_categories(), errors=errors, form=submission), 400
-    subs = _read_json(SUBMISSIONS_FILE, [])
-    subs.append(submission)
-    _write_json(SUBMISSIONS_FILE, subs)
+    db.create_submission(submission)
     _log_event("submission", {"id": submission["id"], "title": submission["title"]})
     return render_template("submit.html", categories=get_categories(), success=True, submission_id=submission["id"])
 
 
 @app.get("/submissions")
 def submissions():
-    # Simple local moderation view. Not authenticated (local tool).
-    subs = _read_json(SUBMISSIONS_FILE, [])
-    subs = list(reversed(subs))
+    guard = _require_admin()
+    if guard:
+        return guard
+    _ensure_csrf_token()
+    subs = db.list_submissions()
     return render_template("submissions.html", submissions=subs)
 
 
 @app.post("/submissions/<submission_id>/status")
 def submission_status(submission_id: str):
+    guard = _require_admin()
+    if guard:
+        return guard
+    if not _csrf_ok():
+        abort(400, description='Invalid CSRF token')
     status = (request.form.get("status") or "").strip()
     if status not in {"pending", "approved", "rejected"}:
         abort(400)
-    subs = _read_json(SUBMISSIONS_FILE, [])
-    found = False
-    for s in subs:
-        if s.get("id") == submission_id:
-            s["status"] = status
-            s["reviewed_at"] = datetime.now(timezone.utc).isoformat()
-            found = True
-            break
-    if not found:
+    if not db.update_submission_status(submission_id, status):
         abort(404)
-    _write_json(SUBMISSIONS_FILE, subs)
+    _log_event("moderation", {"submission_id": submission_id, "status": status})
     return redirect(url_for("submissions"))
 
 
@@ -442,20 +577,12 @@ def api_feedback():
     data = request.get_json(silent=True) or {}
     prompt_id = (data.get("prompt_id") or "").strip()
     helpful = data.get("helpful")
-    comment = (data.get("comment") or "").strip()
+    comment = ((data.get("comment") or "").strip())[:1000]
     if not get_prompt_by_id(prompt_id):
         return jsonify({"error": "unknown prompt_id"}), 400
     if helpful not in [True, False]:
         return jsonify({"error": "helpful must be boolean"}), 400
-    fb = _read_json(FEEDBACK_FILE, [])
-    fb.append({
-        "id": str(uuid.uuid4()),
-        "prompt_id": prompt_id,
-        "helpful": helpful,
-        "comment": comment[:1000],
-        "ts": datetime.now(timezone.utc).isoformat(),
-    })
-    _write_json(FEEDBACK_FILE, fb[-1000:])
+    db.add_feedback(prompt_id, bool(helpful), comment, g.current_user["id"] if getattr(g, 'current_user', None) else None)
     _log_event("feedback", {"prompt_id": prompt_id, "helpful": helpful})
     return jsonify({"ok": True})
 
@@ -465,16 +592,12 @@ def api_ratings():
     data = request.get_json(silent=True) or {}
     prompt_id = (data.get("prompt_id") or "").strip()
     rating = data.get("rating")
-    comment = (data.get("comment") or "").strip()
+    comment = ((data.get("comment") or "").strip())[:1000]
     if not get_prompt_by_id(prompt_id):
         return jsonify({"error": "unknown prompt_id"}), 400
     if not isinstance(rating, int) or rating < 1 or rating > 5:
         return jsonify({"error": "rating must be 1-5 integer"}), 400
-    ratings = _read_json(RATINGS_FILE, {})
-    ratings.setdefault(prompt_id, []).append({
-        "rating": rating, "comment": comment[:1000], "ts": datetime.now(timezone.utc).isoformat()
-    })
-    _write_json(RATINGS_FILE, ratings)
+    db.add_rating(prompt_id, rating, comment, g.current_user["id"] if getattr(g, 'current_user', None) else None)
     _log_event("rating", {"prompt_id": prompt_id, "rating": rating})
     return jsonify({"ok": True})
 
@@ -578,50 +701,29 @@ def api_lint(prompt_id: str):
 @app.get("/api/stats")
 def api_stats():
     prompts = get_all_prompts()
-    ratings = _read_json(RATINGS_FILE, {})
-    feedback = _read_json(FEEDBACK_FILE, [])
-    subs = _read_json(SUBMISSIONS_FILE, [])
-    events = _read_json(EVENTS_FILE, [])
-    return jsonify({
+    stats = db.get_stats()
+    stats.update({
         "prompts": len(prompts),
         "categories": len(get_categories()),
         "tags": len(get_all_tags()),
-        "ratings_count": sum(len(v) for v in ratings.values()),
-        "feedback_count": len(feedback),
-        "submissions_count": len(subs),
-        "events_count": len(events),
     })
+    return jsonify(stats)
 
 
 @app.get("/stats")
 def stats_page():
     prompts = get_all_prompts()
-    ratings = _read_json(RATINGS_FILE, {})
-    feedback = _read_json(FEEDBACK_FILE, [])
-    subs = _read_json(SUBMISSIONS_FILE, [])
-    events = _read_json(EVENTS_FILE, [])
-    # top viewed
-    view_counts = {}
-    for e in events:
-        if e.get('kind') == 'view_prompt':
-            pid = (e.get('payload') or {}).get('prompt_id')
-            if pid:
-                view_counts[pid] = view_counts.get(pid, 0) + 1
-    top = sorted(view_counts.items(), key=lambda x: x[1], reverse=True)[:10]
-    top_views = []
-    for pid, count in top:
-        p = get_prompt_by_id(pid)
-        top_views.append({"prompt_id": pid, "count": count, "title": p.title if p else pid})
-    recent_events = list(reversed(events[-20:]))
-    stats = {
+    stats = db.get_stats()
+    stats.update({
         "prompts": len(prompts),
         "categories": len(get_categories()),
         "tags": len(get_all_tags()),
-        "ratings_count": sum(len(v) for v in ratings.values()),
-        "feedback_count": len(feedback),
-        "submissions_count": len(subs),
-        "events_count": len(events),
-    }
+    })
+    top_views = []
+    for item in db.get_top_views(10):
+        p = get_prompt_by_id(item['prompt_id'])
+        top_views.append({"prompt_id": item['prompt_id'], "count": item['count'], "title": p.title if p else item['prompt_id']})
+    recent_events = db.get_recent_events(20)
     return render_template("stats.html", stats=stats, top_views=top_views, recent_events=recent_events)
 
 
@@ -648,6 +750,123 @@ def prompt_to_dict(p):
         "expected_output_format": p.expected_output_format,
         "variations": list(p.variations),
     }
+
+
+# --- Auth ---
+
+@app.get('/register')
+def register():
+    _ensure_csrf_token()
+    return render_template('register.html', error=None)
+
+
+@app.post('/register')
+def register_post():
+    _ensure_csrf_token()
+    if not _csrf_ok():
+        abort(400, description='Invalid CSRF token')
+    email = (request.form.get('email') or '').strip().lower()
+    password = request.form.get('password') or ''
+    password2 = request.form.get('password2') or ''
+    if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+        return render_template('register.html', error='Please enter a valid email.'), 400
+    if len(password) < 8:
+        return render_template('register.html', error='Password must be at least 8 characters.'), 400
+    if password != password2:
+        return render_template('register.html', error='Passwords do not match.'), 400
+    if db.get_user_by_email(email):
+        return render_template('register.html', error='An account with that email already exists.'), 400
+    user = db.create_user(email, password)
+    session['session_token'] = db.create_session(user['id'])
+    _log_event('register', {'user_id': user['id'], 'email': email})
+    return redirect(url_for('index'))
+
+
+@app.get('/login')
+def login():
+    _ensure_csrf_token()
+    return render_template('login.html', error=None, next=request.args.get('next', ''))
+
+
+@app.post('/login')
+def login_post():
+    _ensure_csrf_token()
+    if not _csrf_ok():
+        abort(400, description='Invalid CSRF token')
+    email = (request.form.get('email') or '').strip().lower()
+    password = request.form.get('password') or ''
+    nxt = request.form.get('next') or ''
+    user = db.verify_user(email, password)
+    if not user:
+        return render_template('login.html', error='Invalid email or password.', next=nxt), 401
+    session['session_token'] = db.create_session(user['id'])
+    _log_event('login', {'user_id': user['id']})
+    if nxt.startswith('/'):
+        return redirect(nxt)
+    return redirect(url_for('index'))
+
+
+@app.post('/logout')
+def logout():
+    if not _csrf_ok():
+        abort(400, description='Invalid CSRF token')
+    token = session.get('session_token')
+    db.delete_session(token)
+    session.pop('session_token', None)
+    return redirect(url_for('index'))
+
+
+@app.get('/account')
+def account():
+    guard = _require_login()
+    if guard:
+        return guard
+    return render_template('account.html')
+
+
+
+@app.errorhandler(400)
+def bad_request(e):
+    msg = getattr(e, 'description', 'Bad request')
+    if request.path.startswith('/api/'):
+        return jsonify({"error": "bad_request", "message": str(msg)}), 400
+    return render_template('error.html', code=400, title='Bad request', message=str(msg)), 400
+
+
+@app.errorhandler(401)
+def unauthorized(e):
+    if request.path.startswith('/api/'):
+        return jsonify({"error": "unauthorized"}), 401
+    return render_template('error.html', code=401, title='Unauthorized', message='Please log in to continue.'), 401
+
+
+@app.errorhandler(403)
+def forbidden(e):
+    if request.path.startswith('/api/'):
+        return jsonify({"error": "forbidden"}), 403
+    return render_template('error.html', code=403, title='Forbidden', message='You do not have permission to access this resource.'), 403
+
+
+@app.errorhandler(404)
+def not_found(e):
+    if request.path.startswith('/api/'):
+        return jsonify({"error": "not_found"}), 404
+    return render_template('error.html', code=404, title='Not found', message='The page or resource you requested was not found.'), 404
+
+
+@app.errorhandler(429)
+def too_many_requests(e):
+    msg = getattr(e, 'description', 'Too many requests')
+    if request.path.startswith('/api/'):
+        return jsonify({"error": "rate_limited", "message": str(msg)}), 429
+    return render_template('error.html', code=429, title='Too many requests', message=str(msg)), 429
+
+
+@app.errorhandler(500)
+def server_error(e):
+    if request.path.startswith('/api/'):
+        return jsonify({"error": "server_error"}), 500
+    return render_template('error.html', code=500, title='Something went wrong', message='An unexpected error occurred. Please try again.'), 500
 
 
 if __name__ == "__main__":

@@ -23,7 +23,21 @@
         </div>
         {% endfor %}
       </div>
-      <div class="copy-row">
+      <div class="filters" style="margin: 10px 0 0;">
+        <div class="filter-group" style="min-width:260px;">
+          <label for="f-stack">Tech stack option (for coding prompts)</label>
+          <select id="f-stack" data-name="stack" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff;">
+            <option value="generic">Generic / no stack</option>
+            <option value="python-fastapi">Python / FastAPI</option>
+            <option value="node-nextjs">Node.js / Next.js (TypeScript)</option>
+            <option value="go-fiber">Go / Fiber</option>
+            <option value="java-spring">Java / Spring Boot</option>
+            <option value="dotnet-aspnet">.NET / ASP.NET Core</option>
+          </select>
+        </div>
+        <p class="muted" style="align-self:flex-end; margin:0;">Adds a stack preference so the generated prompt targets a specific modern stack.</p>
+      </div>
+      <div class="copy-row" style="margin-top:10px;">
         <button class="copy-btn" id="fill-example" type="button">Fill example</button>
         <button class="copy-btn" id="clear" type="button">Clear</button>
       </div>
@@ -97,6 +111,17 @@
   const master = {{ master_prompt|tojson }};
   const example = {{ example_values|tojson }};
   function val(name){ const el = document.querySelector('[data-name="'+name+'"]'); return el ? el.value.trim() : ''; }
+  function stackInstruction(){
+    const v = val('stack');
+    const map = {
+      'python-fastapi': 'Target stack: Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, pytest, Ruff. Prefer type hints and modern async patterns.',
+      'node-nextjs': 'Target stack: Node.js 22+, Next.js App Router, TypeScript, React, Tailwind CSS, Prisma, Vitest/Playwright. Prefer server components and modern ESM.',
+      'go-fiber': 'Target stack: Go 1.23+, Fiber, sqlc or GORM, PostgreSQL, Go test. Prefer idiomatic Go, context handling, and clear error returns.',
+      'java-spring': 'Target stack: Java 21, Spring Boot 3, Spring Web, JPA/Hibernate, Maven/Gradle, JUnit 5. Prefer records and modern Java features.',
+      'dotnet-aspnet': 'Target stack: .NET 8/9, ASP.NET Core Minimal APIs, Entity Framework Core, C#, xUnit. Prefer async/await and dependency injection.'
+    };
+    return map[v] || '';
+  }
   function render(){
     const lines = [];
     lines.push(master.trim());
@@ -116,7 +141,9 @@
       const v = val(k);
       if (v) lines.push('- ' + label + ': ' + v);
     });
-    const any = mapping.some(([k]) => val(k));
+    const si = stackInstruction();
+    if (si) lines.push('- Tech stack preference: ' + si + ' Adapt examples, commands, libraries, and code to this stack when relevant.');
+    const any = mapping.some(([k]) => val(k)) || !!si;
     if (!any) lines.push('- (Add your topic, goal, audience, and context above, then regenerate/copy.)');
     lines.push('\nPlease generate the complete 10-section result now.');
     const text = lines.join('\n');

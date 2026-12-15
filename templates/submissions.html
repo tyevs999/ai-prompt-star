@@ -4,7 +4,7 @@
 <section class="hero">
   <p class="card-category" style="margin-bottom: 14px;">Moderation</p>
   <h1>Community submissions</h1>
-  <p>Local demo moderation queue. Approve/reject submissions (stored in <code>data/submissions.json</code>).</p>
+  <p>Admin moderation queue (SQLite-backed, auth required). Approve/reject community-submitted prompts. The first registered account is the local admin.</p>
 </section>
 
 {% if submissions %}
@@ -29,14 +29,17 @@
     </details>
     <div class="copy-row">
       <form method="post" action="{{ url_for('submission_status', submission_id=s.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         <input type="hidden" name="status" value="approved" />
         <button class="copy-btn" type="submit">Approve</button>
       </form>
       <form method="post" action="{{ url_for('submission_status', submission_id=s.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         <input type="hidden" name="status" value="rejected" />
         <button class="copy-btn" type="submit">Reject</button>
       </form>
       <form method="post" action="{{ url_for('submission_status', submission_id=s.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         <input type="hidden" name="status" value="pending" />
         <button class="copy-btn" type="submit">Mark pending</button>
       </form>

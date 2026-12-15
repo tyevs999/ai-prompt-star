@@ -17,6 +17,14 @@
         {% endfor %}
       </select>
     </div>
+    <div class="filter-group" style="min-width:260px;">
+      <label for="stack">Tech stack option</label>
+      <select id="stack" name="stack">
+        {% for s in stack_options %}
+        <option value="{{ s.id }}" {% if s.id == active_stack %}selected{% endif %}>{{ s.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
     <div class="filter-group">
       <label>&nbsp;</label>
       <button class="btn" type="submit">Load</button>
@@ -60,8 +68,9 @@
 
   <aside class="detail-aside">
     <section class="panel">
-      <h2>Template (original)</h2>
-      <pre class="sample-block" id="original-template">{{ selected.prompt_template }}</pre>
+      <h2>Template (original{% if active_stack != 'generic' %} + {{ active_stack }} stack{% endif %})</h2>
+      <pre class="sample-block" id="original-template">{{ template_text }}</pre>
+      {% if active_stack != 'generic' %}<p class="muted" style="margin-top:10px;">Stack preference applied. Switch back to “Generic” to remove it.</p>{% endif %}
     </section>
     <section class="panel">
       <h2>Sample input</h2>

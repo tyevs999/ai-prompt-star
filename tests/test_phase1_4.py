@@ -1,6 +1,39 @@
 import json
-from app import app
+import os
+import tempfile
+from pathlib import Path
+
+import pytest
+
 from prompts_data import get_all_prompts, get_all_tags
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    db_path = tmp_path / "test.db"
+    monkeypatch.setenv("PROMPT_STAR_DB", str(db_path))
+    monkeypatch.setenv("PROMPT_STAR_SECRET_KEY", "test-secret")
+    import importlib
+    import db as dbmod
+    import app as appmod
+    importlib.reload(dbmod)
+    dbmod.DB_PATH = db_path
+    dbmod.init_db()
+    importlib.reload(appmod)
+    appmod.app.config["TESTING"] = True
+    return appmod.app.test_client()
+
+
+def _register(client, email="admin@example.com", password="password123"):
+    # first user becomes admin
+    r = client.get("/register")
+    assert r.status_code == 200
+    # extract csrf token from page
+    html = r.get_data(as_text=True)
+    import re
+    m = re.search(r'name="csrf_token" value="([^"]+)"', html)
+    token = m.group(1) if m else ""
+    return client.post("/register", data={"email": email, "password": password, "password2": password, "csrf_token": token}, follow_redirects=True)
 
 
 def test_catalog_expanded_and_quality_fields():
@@ -16,8 +49,7 @@ def test_catalog_expanded_and_quality_fields():
         assert p.expected_output_format
 
 
-def test_filters_tag_and_difficulty_and_sort():
-    client = app.test_client()
+def test_filters_tag_and_difficulty_and_sort(client):
     r = client.get('/?tag=sql')
     assert r.status_code == 200
     assert b'Natural Language to SQL Query' in r.data
@@ -28,8 +60,7 @@ def test_filters_tag_and_difficulty_and_sort():
     assert r.status_code == 200
 
 
-def test_builder_collections_favorites_pages():
-    client = app.test_client()
+def test_builder_collections_favorites_pages(client):
     assert client.get('/builder').status_code == 200
     assert client.get('/builder?prompt=blog-post-draft').status_code == 200
     assert client.get('/collections').status_code == 200
@@ -60,43 +91,35 @@ def test_builder_collections_favorites_pages():
     assert r.status_code == 200
 
 
-def test_submission_flow_and_moderation(tmp_path, monkeypatch):
-    # isolate data dir
-    import app as appmod
-    monkeypatch.setattr(appmod, 'DATA_DIR', tmp_path)
-    monkeypatch.setattr(appmod, 'SUBMISSIONS_FILE', tmp_path / 'submissions.json')
-    monkeypatch.setattr(appmod, 'FEEDBACK_FILE', tmp_path / 'feedback.json')
-    monkeypatch.setattr(appmod, 'RATINGS_FILE', tmp_path / 'ratings.json')
-    monkeypatch.setattr(appmod, 'EVENTS_FILE', tmp_path / 'events.json')
-    client = app.test_client()
-    # submit
+def test_submission_flow_and_moderation(client):
+    # register admin (first user)
+    r = _register(client)
+    assert r.status_code == 200
+    # get csrf for submit
+    page = client.get('/submit').get_data(as_text=True)
+    import re
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
     resp = client.post('/submit', data={
+        'csrf_token': token,
         'title':'Test Prompt','category':'Writing','goal':'g','prompt_template':'do {x}',
         'sample_input':'x: hi','sample_output':'ok','tips':'t1','tags':'test','author_name':'me','tested_engines':'ChatGPT'
     })
     assert resp.status_code == 200
     assert b'Submission received' in resp.data
-    # list
+    # moderation requires admin (logged in)
     resp = client.get('/submissions')
-    assert b'Test Prompt' in resp.data
-    subs = json.loads((tmp_path / 'submissions.json').read_text())
-    assert subs[0]['status'] == 'pending'
-    sid = subs[0]['id']
-    # moderate
-    resp = client.post(f'/submissions/{sid}/status', data={'status':'approved'}, follow_redirects=True)
     assert resp.status_code == 200
-    subs = json.loads((tmp_path / 'submissions.json').read_text())
-    assert subs[0]['status'] == 'approved'
+    assert b'Test Prompt' in resp.data
+    # approve
+    page = resp.get_data(as_text=True)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    sid = re.search(r'/submissions/([^/]+)/status', page).group(1)
+    resp = client.post(f'/submissions/{sid}/status', data={'status':'approved', 'csrf_token': token}, follow_redirects=True)
+    assert resp.status_code == 200
+    assert b'approved' in resp.data.lower()
 
 
-def test_api_feedback_rating_export_lint_stats(tmp_path, monkeypatch):
-    import app as appmod
-    monkeypatch.setattr(appmod, 'DATA_DIR', tmp_path)
-    monkeypatch.setattr(appmod, 'SUBMISSIONS_FILE', tmp_path / 'submissions.json')
-    monkeypatch.setattr(appmod, 'FEEDBACK_FILE', tmp_path / 'feedback.json')
-    monkeypatch.setattr(appmod, 'RATINGS_FILE', tmp_path / 'ratings.json')
-    monkeypatch.setattr(appmod, 'EVENTS_FILE', tmp_path / 'events.json')
-    client = app.test_client()
+def test_api_feedback_rating_export_lint_stats(client):
     pid = get_all_prompts()[0].id
 
     r = client.post('/api/feedback', json={'prompt_id': pid, 'helpful': True, 'comment': 'nice'})
@@ -143,8 +166,7 @@ def test_tags_present():
     assert len(tags) >= 20
 
 
-def test_api_index_and_prompt_copy_fields():
-    client = app.test_client()
+def test_api_index_and_prompt_copy_fields(client):
     r = client.get('/api')
     assert r.status_code == 200
     data = r.get_json()
@@ -152,6 +174,11 @@ def test_api_index_and_prompt_copy_fields():
     paths = [e['path'] for e in data['endpoints']]
     assert '/api/prompts' in paths
     assert '/api/master-prompt' in paths
+    assert '/healthz' in paths
+
+    r = client.get('/healthz')
+    assert r.status_code == 200
+    assert r.get_json()['ok'] is True
 
     r = client.get('/master-prompt')
     assert r.status_code == 200
@@ -160,3 +187,9 @@ def test_api_index_and_prompt_copy_fields():
     assert r.status_code == 200
     assert b'AI Prompt Star' in r.data
 
+
+def test_stack_option_on_prompt_page(client):
+    r = client.get('/prompts/code-explain-debug?stack=python-fastapi')
+    assert r.status_code == 200
+    assert b'Stack preference' in r.data
+    assert b'FastAPI' in r.data

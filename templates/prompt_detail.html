@@ -23,7 +23,24 @@
     <section class="panel">
       <h2>Prompt template</h2>
       <p class="muted" style="margin-bottom: 12px;">Copy this prompt and replace the <code>{placeholders}</code> with your own details.</p>
-      <pre class="prompt-block" id="prompt-template">{{ prompt.prompt_template }}</pre>
+      <form method="get" action="{{ url_for('prompt_detail', prompt_id=prompt.id) }}" class="filters" style="margin: 0 0 12px;">
+        <div class="filter-group" style="min-width:260px;">
+          <label for="stack">Tech stack option</label>
+          <select id="stack" name="stack">
+            {% for s in stack_options %}
+            <option value="{{ s.id }}" {% if s.id == active_stack %}selected{% endif %}>{{ s.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>&nbsp;</label>
+          <button class="btn btn-secondary" type="submit">Apply stack</button>
+        </div>
+      </form>
+      {% if active_stack != 'generic' %}
+      <p class="muted" style="margin-bottom:10px;"><strong>Stack applied:</strong> {{ active_stack }}. The prompt below includes a stack preference instruction so you can convert the same task to a different tech stack.</p>
+      {% endif %}
+      <pre class="prompt-block" id="prompt-template">{{ prompt_text }}</pre>
       <div class="copy-row">
         <button class="copy-btn" data-copy-target="prompt-template">Copy prompt</button>
         <button class="copy-btn" id="save-favorite" data-prompt-id="{{ prompt.id }}" data-prompt-title="{{ prompt.title }}">Save to favorites</button>

@@ -24,6 +24,7 @@
 
 <div class="panel">
   <form method="post" action="{{ url_for('submit_prompt_post') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
     <div class="filters" style="margin-bottom:0;">
       <div class="filter-group" style="min-width:280px; flex:1;">
         <label for="title">Title *</label>

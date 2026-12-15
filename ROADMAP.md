@@ -1,15 +1,31 @@
 # AI Prompt Star — Roadmap
 
-> Last updated: 2026-12-15  
-> Status: **Active** — Phases 0–4 shipped (MVP scope).
+This roadmap turns the current MVP (a small, useful prompt library) into a more powerful prompt platform while keeping the core promise: **high-quality prompts with real sample data and one-click testing in major AI engines**.
 
-A practical plan for turning AI Prompt Star into a go-to tool for getting better results from AI. This roadmap is organized into phases so we can ship value early, learn from real use, and keep the product simple.
+## Current status
 
-## Vision
+**Shipped (production-ready local product / v2)**
+- Curated prompt catalog with: goal, template, sample input, example output, tips.
+- Browse by category + keyword search + tag/difficulty filters + sorting.
+- Prompt detail page with copy + “test in engine” links (ChatGPT/Claude/Gemini/Copilot/Perplexity).
+- **Tech stack conversion:** 6 options (Generic, Python/FastAPI, Node/Next.js TS, Go/Fiber, Java/Spring Boot, .NET/ASP.NET Core) on prompt detail and builder; generator can include stack preference.
+- Prompt builder (fill `{placeholders}`) + favorites (localStorage) + collections + exports.
+- Universal generator + master/system prompt.
+- **Auth + SQLite:** register/login/logout, hashed passwords, server-side sessions, CSRF-protected forms.
+- **Admin moderation:** submissions stored in SQLite; first registered user becomes admin; admin-only moderation queue.
+- Feedback/ratings and local usage events stored in SQLite; stats page/API.
+- JSON API + lint/quality endpoint + Markdown/JSON export + `/healthz`.
+- Basic hardening: input limits, in-process rate limiting, security headers, friendly error pages/JSON errors.
+- Dockerfile + `.env.example` for deploy.
+- Tests (`pytest`) and real-world test report (`docs/REAL_WORLD_TESTS.md`).
+- Obsidian vault for docs/notes (also published as a GitHub repo).
+- GitHub repo: https://github.com/tyevs999/ai-prompt-star
 
-Help people get consistently better results from AI by giving them **ready-to-use prompts, real sample data, and a fast way to test**—without requiring prompt-engineering expertise.
+**MVP (v1) baseline**
+- Original JSON-file local-demo features (migrated to SQLite) and the initial 25-prompt library.
 
 ## Guiding principles
+
 
 - **Practical over flashy** — every prompt should be copy-paste useful.
 - **Show, don't tell** — real sample data and example outputs beat abstract advice.
