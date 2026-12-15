@@ -243,9 +243,29 @@ def generator():
     return render_template("generator.html", master_prompt=master, fields=fields, example_values=example_values, engines=AI_ENGINES, prefill=prefill, source_prompt=source_prompt)
 
 
+def _load_text_file(name: str) -> str:
+    p = Path(__file__).parent / name
+    if p.exists():
+        return p.read_text()
+    return ""
+
+
 @app.get("/api/master-prompt")
 def api_master_prompt():
     return Response(_load_master_prompt(), mimetype="text/markdown")
+
+
+@app.get("/api/system-prompt")
+def api_system_prompt():
+    text = _load_text_file('system_prompt.md') or _load_master_prompt()
+    return Response(text, mimetype="text/markdown")
+
+
+@app.get("/master-prompt")
+def master_prompt_page():
+    master = _load_text_file('master_prompt.md') or _load_master_prompt()
+    system = _load_text_file('system_prompt.md')
+    return render_template('master_prompt.html', master_prompt=master, system_prompt=system)
 
 
 @app.get("/api")
@@ -261,6 +281,7 @@ def api_index():
             {"method": "GET", "path": "/api/export.json", "description": "Export all prompts as JSON"},
             {"method": "GET", "path": "/api/lint/<id>", "description": "Prompt quality/lint check"},
             {"method": "GET", "path": "/api/master-prompt", "description": "Universal master prompt (Markdown)"},
+            {"method": "GET", "path": "/api/system-prompt", "description": "System prompt version (Markdown)"},
             {"method": "GET", "path": "/api/stats", "description": "Local stats"},
             {"method": "POST", "path": "/api/feedback", "description": "Submit helpful/not-helpful feedback"},
             {"method": "POST", "path": "/api/ratings", "description": "Submit 1-5 rating"},

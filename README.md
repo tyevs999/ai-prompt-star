@@ -47,6 +47,7 @@ Then open http://127.0.0.1:5000.
 - `/prompts/<id>` — prompt detail (copy, test links, builder link, feedback/rating, export)
 - `/builder` — fill `{placeholders}` to generate a prompt
 - `/generator` — universal master-prompt generator (prefill from an existing prompt via `?prompt=<id>`)
+- `/master-prompt` — view/copy master + system prompt
 - `/favorites` — localStorage favorites
 - `/collections` — workflow prompt collections
 - `/submit` — submit a prompt (local demo)
@@ -62,6 +63,7 @@ Then open http://127.0.0.1:5000.
 - `GET /api/export.json` — export all prompts
 - `GET /api/lint/<id>` — prompt quality/lint check
 - `GET /api/master-prompt` — master prompt (Markdown)
+- `GET /api/system-prompt` — system prompt (Markdown)
 - `GET /api` — API index
 - `GET /api/stats` — local stats
 - `POST /api/feedback` — helpful/not-helpful feedback

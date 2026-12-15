@@ -142,3 +142,10 @@ def test_api_index_and_prompt_copy_fields():
     assert '/api/prompts' in paths
     assert '/api/master-prompt' in paths
 
+    r = client.get('/master-prompt')
+    assert r.status_code == 200
+    assert b'Universal Prompt Generation Engine' in r.data
+    r = client.get('/api/system-prompt')
+    assert r.status_code == 200
+    assert b'AI Prompt Star' in r.data
+

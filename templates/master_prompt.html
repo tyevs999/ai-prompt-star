@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Master Prompt — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Master Prompt</p>
+  <h1>Universal Prompt Generation Engine</h1>
+  <p>The master prompt used to create high-quality, reusable prompt templates. Copy it, or use the interactive generator to fill in your details.</p>
+  <div class="copy-row" style="margin-top:14px;">
+    <a class="btn" href="{{ url_for('generator') }}">Open interactive generator</a>
+    <a class="btn btn-secondary" href="{{ url_for('api_master_prompt') }}" target="_blank" rel="noopener">API: master prompt</a>
+    <a class="btn btn-secondary" href="{{ url_for('api_system_prompt') }}" target="_blank" rel="noopener">API: system prompt</a>
+  </div>
+</section>
+
+<div class="panel">
+  <h2>master_prompt.md</h2>
+  <p class="muted" style="margin-bottom:12px;">Use this as the instruction/prompt you paste into an AI engine when you want it to generate a new prompt template.</p>
+  <pre class="prompt-block" id="master">{{ master_prompt }}</pre>
+  <div class="copy-row">
+    <button class="copy-btn" id="copy-master" type="button">Copy master prompt</button>
+    <span class="copy-status" id="master-status"></span>
+  </div>
+</div>
+
+{% if system_prompt %}
+<div class="panel">
+  <h2>system_prompt.md</h2>
+  <p class="muted" style="margin-bottom:12px;">System-prompt version (for tools that separate system vs. user messages).</p>
+  <details>
+    <summary>Show system prompt</summary>
+    <pre class="sample-block" id="system" style="margin-top:12px;">{{ system_prompt }}</pre>
+  </details>
+  <div class="copy-row">
+    <button class="copy-btn" id="copy-system" type="button">Copy system prompt</button>
+    <span class="copy-status" id="system-status"></span>
+  </div>
+</div>
+{% endif %}
+
+<script>
+  async function copyText(id, statusId) {
+    const el = document.getElementById(id);
+    const s = document.getElementById(statusId);
+    if (!el) return;
+    try { await navigator.clipboard.writeText(el.innerText); s.textContent = 'Copied!'; }
+    catch(e) { s.textContent = 'Copy failed'; }
+    setTimeout(()=>s.textContent='',2000);
+  }
+  document.getElementById('copy-master').addEventListener('click', () => copyText('master','master-status'));
+  const cs = document.getElementById('copy-system');
+  if (cs) cs.addEventListener('click', () => copyText('system','system-status'));
+</script>
+{% endblock %}
