@@ -6,6 +6,11 @@
   <p class="card-category" style="margin-bottom: 14px;">Collection</p>
   <h1>{{ collection.title }}</h1>
   <p>{{ collection.description }}</p>
+  <div class="copy-row" style="margin-top:14px;">
+    <a class="btn btn-secondary" href="{{ url_for('export_collection_json', collection_id=collection.id) }}">Export collection (JSON)</a>
+    <a class="btn btn-secondary" href="{{ url_for('export_collection_md', collection_id=collection.id) }}">Export collection (Markdown)</a>
+    <a class="btn btn-secondary" href="{{ url_for('api_collection', collection_id=collection.id) }}" target="_blank" rel="noopener">API</a>
+  </div>
 </section>
 
 <div class="grid">

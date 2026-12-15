@@ -279,6 +279,10 @@ def api_index():
             {"method": "GET", "path": "/api/prompts/<id>/export.md", "description": "Download prompt as Markdown"},
             {"method": "GET", "path": "/api/prompts/<id>/export.json", "description": "Download prompt as JSON"},
             {"method": "GET", "path": "/api/export.json", "description": "Export all prompts as JSON"},
+            {"method": "GET", "path": "/api/collections", "description": "List collections"},
+            {"method": "GET", "path": "/api/collections/<id>", "description": "Get collection with prompts"},
+            {"method": "GET", "path": "/api/collections/<id>/export.json", "description": "Export collection as JSON"},
+            {"method": "GET", "path": "/api/collections/<id>/export.md", "description": "Export collection as Markdown"},
             {"method": "GET", "path": "/api/lint/<id>", "description": "Prompt quality/lint check"},
             {"method": "GET", "path": "/api/master-prompt", "description": "Universal master prompt (Markdown)"},
             {"method": "GET", "path": "/api/system-prompt", "description": "System prompt version (Markdown)"},
@@ -322,6 +326,53 @@ def collection_detail(collection_id: str):
         abort(404)
     prompts = get_prompts_by_ids(c["prompt_ids"])
     return render_template("collection_detail.html", collection=c, prompts=prompts)
+
+
+@app.get("/api/collections")
+def api_collections():
+    cols = []
+    for c in _all_collections():
+        cols.append({
+            "id": c["id"],
+            "title": c["title"],
+            "description": c["description"],
+            "prompt_ids": c["prompt_ids"],
+            "count": len(c["prompt_ids"]),
+        })
+    return jsonify({"count": len(cols), "collections": cols})
+
+
+@app.get("/api/collections/<collection_id>")
+def api_collection(collection_id: str):
+    c = _get_collection(collection_id)
+    if not c:
+        return jsonify({"error": "not found"}), 404
+    prompts = [prompt_to_dict(p) for p in get_prompts_by_ids(c["prompt_ids"])]
+    return jsonify({**c, "count": len(prompts), "prompts": prompts})
+
+
+@app.get("/api/collections/<collection_id>/export.json")
+def export_collection_json(collection_id: str):
+    c = _get_collection(collection_id)
+    if not c:
+        abort(404)
+    prompts = [prompt_to_dict(p) for p in get_prompts_by_ids(c["prompt_ids"])]
+    payload = {"id": c["id"], "title": c["title"], "description": c["description"], "count": len(prompts), "prompts": prompts}
+    return Response(json.dumps(payload, indent=2, ensure_ascii=False), mimetype="application/json",
+                    headers={"Content-Disposition": f"attachment; filename=collection-{c['id']}.json"})
+
+
+@app.get("/api/collections/<collection_id>/export.md")
+def export_collection_md(collection_id: str):
+    c = _get_collection(collection_id)
+    if not c:
+        abort(404)
+    prompts = get_prompts_by_ids(c["prompt_ids"])
+    lines = [f"# {c['title']}", "", c['description'], ""]
+    for p in prompts:
+        lines += [f"## {p.title}", f"- Category: {p.category}", f"- Goal: {p.goal}", "", "### Prompt template", "```text", p.prompt_template, "```", "", "### Sample input", "```text", p.sample_input, "```", ""]
+    md = "\n".join(lines)
+    return Response(md, mimetype="text/markdown", headers={"Content-Disposition": f"attachment; filename=collection-{c['id']}.md"})
 
 
 @app.get("/submit")

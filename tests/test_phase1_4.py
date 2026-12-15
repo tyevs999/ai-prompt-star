@@ -47,6 +47,17 @@ def test_builder_collections_favorites_pages():
     r = client.get('/stats')
     assert r.status_code == 200
     assert b'Usage & library stats' in r.data
+    # collections API/export
+    r = client.get('/api/collections')
+    assert r.status_code == 200
+    assert r.get_json()['count'] >= 3
+    r = client.get('/api/collections/launch-a-blog-post')
+    assert r.status_code == 200
+    assert r.get_json()['id'] == 'launch-a-blog-post'
+    r = client.get('/api/collections/launch-a-blog-post/export.json')
+    assert r.status_code == 200
+    r = client.get('/api/collections/launch-a-blog-post/export.md')
+    assert r.status_code == 200
 
 
 def test_submission_flow_and_moderation(tmp_path, monkeypatch):
