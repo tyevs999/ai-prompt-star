@@ -1,37 +1,146 @@
 from __future__ import annotations
 
-from flask import Flask, abort, render_template, request
+import json
+import os
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import quote_plus
 
-from prompts_data import AI_ENGINES, build_engine_links, get_categories, get_prompt_by_id, get_all_prompts
+from flask import Flask, abort, jsonify, render_template, request, redirect, url_for, Response
+
+from prompts_data import (
+    AI_ENGINES,
+    build_engine_links,
+    get_categories,
+    get_prompt_by_id,
+    get_all_prompts,
+    get_all_tags,
+    get_prompts_by_ids,
+)
 
 app = Flask(__name__)
+
+DATA_DIR = Path(os.environ.get("PROMPT_STAR_DATA_DIR", Path(__file__).parent / "data"))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+SUBMISSIONS_FILE = DATA_DIR / "submissions.json"
+FEEDBACK_FILE = DATA_DIR / "feedback.json"
+RATINGS_FILE = DATA_DIR / "ratings.json"
+EVENTS_FILE = DATA_DIR / "events.json"
+
+
+def _read_json(path: Path, default):
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text())
+    except Exception:
+        return default
+
+
+def _write_json(path: Path, data):
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def _log_event(kind: str, payload: dict):
+    events = _read_json(EVENTS_FILE, [])
+    events.append({"ts": datetime.now(timezone.utc).isoformat(), "kind": kind, "payload": payload})
+    # keep last 500
+    _write_json(EVENTS_FILE, events[-500:])
+
+
+def _prompt_quality(prompt) -> dict:
+    checks = {
+        "has_role_or_context": bool(re.search(r"\b(you are|act as|role)\b", prompt.prompt_template, re.I)) or bool(prompt.goal),
+        "has_clear_task": len(prompt.prompt_template.strip()) > 40,
+        "has_constraints_or_format": bool(re.search(r"\b(requirements|constraints|format|include|output)\b", prompt.prompt_template, re.I)),
+        "has_sample_input": bool(prompt.sample_input.strip()),
+        "has_example_output": bool(prompt.sample_output.strip()),
+        "has_placeholders_or_inputs": bool(re.search(r"\{[a-zA-Z_]+\}", prompt.prompt_template)) or ("{" in prompt.prompt_template),
+    }
+    passed = sum(1 for v in checks.values() if v)
+    total = len(checks)
+    return {"checks": checks, "passed": passed, "total": total, "score": round(passed * 100 / total)}
+
+
+def _all_collections():
+    # Simple curated collections (Phase 2). Built from existing prompt IDs.
+    return [
+        {
+            "id": "launch-a-blog-post",
+            "title": "Launch a blog post",
+            "description": "From rough notes to a publish-ready draft and promotion angles.",
+            "prompt_ids": ["blog-post-draft", "marketing-angles", "landing-page-outline"],
+        },
+        {
+            "id": "weekly-reset",
+            "title": "Weekly reset",
+            "description": "Plan your week and make decisions with clarity.",
+            "prompt_ids": ["weekly-plan", "decision-matrix", "summarize-meeting"],
+        },
+        {
+            "id": "support-triage",
+            "title": "Support triage",
+            "description": "Reply to customers and escalate issues cleanly.",
+            "prompt_ids": ["support-reply-troubleshooting", "support-escalation-summary", "feedback-themes"],
+        },
+    ]
+
+
+def _get_collection(collection_id: str):
+    for c in _all_collections():
+        if c["id"] == collection_id:
+            return c
+    return None
 
 
 @app.get("/")
 def index():
     q = (request.args.get("q") or "").strip().lower()
     category = (request.args.get("category") or "").strip()
+    tag = (request.args.get("tag") or "").strip().lower()
+    difficulty = (request.args.get("difficulty") or "").strip()
+    sort = (request.args.get("sort") or "recommended").strip()
 
     prompts = get_all_prompts()
     if category:
         prompts = [p for p in prompts if p.category == category]
+    if tag:
+        prompts = [p for p in prompts if any(tag == t.lower() for t in p.tags)]
+    if difficulty:
+        prompts = [p for p in prompts if p.difficulty.lower() == difficulty.lower()]
     if q:
-        prompts = [
-            p
-            for p in prompts
-            if q in p.title.lower()
-            or q in p.goal.lower()
-            or q in p.category.lower()
-            or any(q in t.lower() for t in p.tags)
-        ]
+        def hay(p):
+            return " ".join([
+                p.title, p.goal, p.category, " ".join(p.tags), p.prompt_template,
+                p.when_to_use, p.expected_output_format, p.difficulty,
+            ]).lower()
+        prompts = [p for p in prompts if q in hay(p)]
+
+    if sort == "az":
+        prompts = sorted(prompts, key=lambda p: p.title.lower())
+    elif sort == "za":
+        prompts = sorted(prompts, key=lambda p: p.title.lower(), reverse=True)
+    elif sort == "category":
+        prompts = sorted(prompts, key=lambda p: (p.category.lower(), p.title.lower()))
+    elif sort == "difficulty":
+        order = {"beginner": 0, "intermediate": 1, "advanced": 2}
+        prompts = sorted(prompts, key=lambda p: (order.get(p.difficulty.lower(), 9), p.title.lower()))
+    # recommended = original order
 
     return render_template(
         "index.html",
         prompts=prompts,
         categories=get_categories(),
+        tags=get_all_tags(),
         active_category=category,
+        active_tag=tag,
+        active_difficulty=difficulty,
+        active_sort=sort,
         q=q,
         total_count=len(get_all_prompts()),
+        result_count=len(prompts),
     )
 
 
@@ -41,19 +150,21 @@ def prompt_detail(prompt_id: str):
     if prompt is None:
         abort(404)
     engine_links = build_engine_links(prompt.prompt_template)
-    # A version with sample input appended, ready to test.
-    filled_prompt = (
-        prompt.prompt_template
-        + "\n\n---\nHere is my input:\n"
-        + prompt.sample_input
-    )
+    filled_prompt = prompt.prompt_template + "\n\n---\nHere is my input:\n" + prompt.sample_input
     engine_links_filled = build_engine_links(filled_prompt)
+    ratings = _read_json(RATINGS_FILE, {})
+    prompt_ratings = ratings.get(prompt_id, [])
+    avg_rating = round(sum(r["rating"] for r in prompt_ratings) / len(prompt_ratings), 2) if prompt_ratings else None
+    _log_event("view_prompt", {"prompt_id": prompt_id})
     return render_template(
         "prompt_detail.html",
         prompt=prompt,
         engine_links=engine_links,
         engine_links_filled=engine_links_filled,
         engines=AI_ENGINES,
+        quality=_prompt_quality(prompt),
+        avg_rating=avg_rating,
+        rating_count=len(prompt_ratings),
     )
 
 
@@ -62,9 +173,282 @@ def roadmap():
     return render_template("roadmap.html")
 
 
+@app.get("/builder")
+def builder():
+    # Builder page: pick a prompt and fill placeholders.
+    prompts = get_all_prompts()
+    selected_id = (request.args.get("prompt") or (prompts[0].id if prompts else "")).strip()
+    selected = get_prompt_by_id(selected_id) or (prompts[0] if prompts else None)
+    placeholders = []
+    if selected:
+        placeholders = sorted(set(re.findall(r"\{([a-zA-Z0-9_]+)\}", selected.prompt_template)))
+    return render_template("builder.html", prompts=prompts, selected=selected, placeholders=placeholders)
+
+
+@app.get("/favorites")
+def favorites():
+    prompts = get_all_prompts()
+    return render_template("favorites.html", prompts=prompts)
+
+
+@app.get("/collections")
+def collections():
+    cols = []
+    for c in _all_collections():
+        cols.append({**c, "prompts": get_prompts_by_ids(c["prompt_ids"])})
+    return render_template("collections.html", collections=cols)
+
+
+@app.get("/collections/<collection_id>")
+def collection_detail(collection_id: str):
+    c = _get_collection(collection_id)
+    if not c:
+        abort(404)
+    prompts = get_prompts_by_ids(c["prompt_ids"])
+    return render_template("collection_detail.html", collection=c, prompts=prompts)
+
+
+@app.get("/submit")
+def submit_prompt():
+    return render_template("submit.html", categories=get_categories())
+
+
+@app.post("/submit")
+def submit_prompt_post():
+    submission = {
+        "id": str(uuid.uuid4()),
+        "status": "pending",
+        "submitted_at": datetime.now(timezone.utc).isoformat(),
+        "title": (request.form.get("title") or "").strip(),
+        "category": (request.form.get("category") or "").strip(),
+        "goal": (request.form.get("goal") or "").strip(),
+        "prompt_template": (request.form.get("prompt_template") or "").strip(),
+        "sample_input": (request.form.get("sample_input") or "").strip(),
+        "sample_output": (request.form.get("sample_output") or "").strip(),
+        "tips": (request.form.get("tips") or "").strip(),
+        "tags": (request.form.get("tags") or "").strip(),
+        "author_name": (request.form.get("author_name") or "").strip(),
+        "tested_engines": (request.form.get("tested_engines") or "").strip(),
+    }
+    errors = []
+    for field in ["title", "category", "goal", "prompt_template", "sample_input", "sample_output"]:
+        if not submission[field]:
+            errors.append(f"{field} is required")
+    if errors:
+        return render_template("submit.html", categories=get_categories(), errors=errors, form=submission), 400
+    subs = _read_json(SUBMISSIONS_FILE, [])
+    subs.append(submission)
+    _write_json(SUBMISSIONS_FILE, subs)
+    _log_event("submission", {"id": submission["id"], "title": submission["title"]})
+    return render_template("submit.html", categories=get_categories(), success=True, submission_id=submission["id"])
+
+
+@app.get("/submissions")
+def submissions():
+    # Simple local moderation view. Not authenticated (local tool).
+    subs = _read_json(SUBMISSIONS_FILE, [])
+    subs = list(reversed(subs))
+    return render_template("submissions.html", submissions=subs)
+
+
+@app.post("/submissions/<submission_id>/status")
+def submission_status(submission_id: str):
+    status = (request.form.get("status") or "").strip()
+    if status not in {"pending", "approved", "rejected"}:
+        abort(400)
+    subs = _read_json(SUBMISSIONS_FILE, [])
+    found = False
+    for s in subs:
+        if s.get("id") == submission_id:
+            s["status"] = status
+            s["reviewed_at"] = datetime.now(timezone.utc).isoformat()
+            found = True
+            break
+    if not found:
+        abort(404)
+    _write_json(SUBMISSIONS_FILE, subs)
+    return redirect(url_for("submissions"))
+
+
+@app.post("/api/feedback")
+def api_feedback():
+    data = request.get_json(silent=True) or {}
+    prompt_id = (data.get("prompt_id") or "").strip()
+    helpful = data.get("helpful")
+    comment = (data.get("comment") or "").strip()
+    if not get_prompt_by_id(prompt_id):
+        return jsonify({"error": "unknown prompt_id"}), 400
+    if helpful not in [True, False]:
+        return jsonify({"error": "helpful must be boolean"}), 400
+    fb = _read_json(FEEDBACK_FILE, [])
+    fb.append({
+        "id": str(uuid.uuid4()),
+        "prompt_id": prompt_id,
+        "helpful": helpful,
+        "comment": comment[:1000],
+        "ts": datetime.now(timezone.utc).isoformat(),
+    })
+    _write_json(FEEDBACK_FILE, fb[-1000:])
+    _log_event("feedback", {"prompt_id": prompt_id, "helpful": helpful})
+    return jsonify({"ok": True})
+
+
+@app.post("/api/ratings")
+def api_ratings():
+    data = request.get_json(silent=True) or {}
+    prompt_id = (data.get("prompt_id") or "").strip()
+    rating = data.get("rating")
+    comment = (data.get("comment") or "").strip()
+    if not get_prompt_by_id(prompt_id):
+        return jsonify({"error": "unknown prompt_id"}), 400
+    if not isinstance(rating, int) or rating < 1 or rating > 5:
+        return jsonify({"error": "rating must be 1-5 integer"}), 400
+    ratings = _read_json(RATINGS_FILE, {})
+    ratings.setdefault(prompt_id, []).append({
+        "rating": rating, "comment": comment[:1000], "ts": datetime.now(timezone.utc).isoformat()
+    })
+    _write_json(RATINGS_FILE, ratings)
+    _log_event("rating", {"prompt_id": prompt_id, "rating": rating})
+    return jsonify({"ok": True})
+
+
+@app.get("/api/prompts")
+def api_prompts():
+    prompts = get_all_prompts()
+    q = (request.args.get("q") or "").strip().lower()
+    category = (request.args.get("category") or "").strip()
+    tag = (request.args.get("tag") or "").strip().lower()
+    if category:
+        prompts = [p for p in prompts if p.category == category]
+    if tag:
+        prompts = [p for p in prompts if any(tag == t.lower() for t in p.tags)]
+    if q:
+        prompts = [p for p in prompts if q in (p.title + " " + p.goal + " " + " ".join(p.tags)).lower()]
+    return jsonify({"count": len(prompts), "prompts": [prompt_to_dict(p) for p in prompts]})
+
+
+@app.get("/api/prompts/<prompt_id>")
+def api_prompt(prompt_id: str):
+    p = get_prompt_by_id(prompt_id)
+    if not p:
+        return jsonify({"error": "not found"}), 404
+    return jsonify(prompt_to_dict(p))
+
+
+@app.get("/api/prompts/<prompt_id>/export.md")
+def export_prompt_md(prompt_id: str):
+    p = get_prompt_by_id(prompt_id)
+    if not p:
+        abort(404)
+    md = f"""# {p.title}
+
+- Category: {p.category}
+- Difficulty: {p.difficulty}
+- Tags: {', '.join(p.tags)}
+- Goal: {p.goal}
+
+## Prompt template
+```text
+{p.prompt_template}
+```
+
+## Sample input
+```text
+{p.sample_input}
+```
+
+## Example output
+```text
+{p.sample_output}
+```
+
+## Tips
+{os.linesep.join('- ' + t for t in p.tips)}
+
+## When to use
+{p.when_to_use}
+
+## When not to use
+{p.when_not_to_use}
+"""
+    return Response(md, mimetype="text/markdown", headers={"Content-Disposition": f"attachment; filename={p.id}.md"})
+
+
+@app.get("/api/prompts/<prompt_id>/export.json")
+def export_prompt_json(prompt_id: str):
+    p = get_prompt_by_id(prompt_id)
+    if not p:
+        abort(404)
+    return Response(json.dumps(prompt_to_dict(p), indent=2, ensure_ascii=False), mimetype="application/json",
+                    headers={"Content-Disposition": f"attachment; filename={p.id}.json"})
+
+
+@app.get("/api/export.json")
+def export_all_json():
+    prompts = [prompt_to_dict(p) for p in get_all_prompts()]
+    return Response(json.dumps({"count": len(prompts), "prompts": prompts}, indent=2, ensure_ascii=False),
+                    mimetype="application/json", headers={"Content-Disposition": "attachment; filename=ai-prompt-star-prompts.json"})
+
+
+@app.get("/api/lint/<prompt_id>")
+def api_lint(prompt_id: str):
+    p = get_prompt_by_id(prompt_id)
+    if not p:
+        return jsonify({"error": "not found"}), 404
+    quality = _prompt_quality(p)
+    issues = []
+    if not re.search(r"\{[a-zA-Z0-9_]+\}", p.prompt_template):
+        issues.append("No {placeholders} found; consider making the prompt customizable.")
+    if len(p.tips) < 2:
+        issues.append("Add at least 2 tips.")
+    if not p.when_to_use:
+        issues.append("Missing 'when_to_use'.")
+    if not p.sample_output.strip():
+        issues.append("Missing sample output.")
+    return jsonify({"prompt_id": p.id, "quality": quality, "issues": issues, "ok": len(issues) == 0})
+
+
+@app.get("/api/stats")
+def api_stats():
+    prompts = get_all_prompts()
+    ratings = _read_json(RATINGS_FILE, {})
+    feedback = _read_json(FEEDBACK_FILE, [])
+    subs = _read_json(SUBMISSIONS_FILE, [])
+    events = _read_json(EVENTS_FILE, [])
+    return jsonify({
+        "prompts": len(prompts),
+        "categories": len(get_categories()),
+        "tags": len(get_all_tags()),
+        "ratings_count": sum(len(v) for v in ratings.values()),
+        "feedback_count": len(feedback),
+        "submissions_count": len(subs),
+        "events_count": len(events),
+    })
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+def prompt_to_dict(p):
+    return {
+        "id": p.id,
+        "title": p.title,
+        "category": p.category,
+        "goal": p.goal,
+        "prompt_template": p.prompt_template,
+        "sample_input": p.sample_input,
+        "sample_output": p.sample_output,
+        "tips": list(p.tips),
+        "tags": list(p.tags),
+        "difficulty": p.difficulty,
+        "when_to_use": p.when_to_use,
+        "when_not_to_use": p.when_not_to_use,
+        "model_notes": p.model_notes,
+        "expected_output_format": p.expected_output_format,
+        "variations": list(p.variations),
+    }
 
 
 if __name__ == "__main__":

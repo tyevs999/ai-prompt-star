@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Submissions — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Moderation</p>
+  <h1>Community submissions</h1>
+  <p>Local demo moderation queue. Approve/reject submissions (stored in <code>data/submissions.json</code>).</p>
+</section>
+
+{% if submissions %}
+  {% for s in submissions %}
+  <div class="panel">
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+      <span class="card-category" style="margin-bottom:0;">{{ s.category }}</span>
+      <span class="tag">status: {{ s.status }}</span>
+      <span class="tag">{{ s.submitted_at }}</span>
+    </div>
+    <h2 style="margin-bottom:6px;">{{ s.title }}</h2>
+    <p class="muted">{{ s.goal }}</p>
+    <p><strong>Author:</strong> {{ s.author_name or 'Anonymous' }} {% if s.tested_engines %} | <strong>Tested:</strong> {{ s.tested_engines }}{% endif %}</p>
+    <details>
+      <summary>View prompt & sample</summary>
+      <p style="margin-top:10px;"><strong>Template</strong></p>
+      <pre class="sample-block">{{ s.prompt_template }}</pre>
+      <p style="margin-top:10px;"><strong>Sample input</strong></p>
+      <pre class="sample-block">{{ s.sample_input }}</pre>
+      <p style="margin-top:10px;"><strong>Sample output</strong></p>
+      <pre class="sample-block">{{ s.sample_output }}</pre>
+    </details>
+    <div class="copy-row">
+      <form method="post" action="{{ url_for('submission_status', submission_id=s.id) }}">
+        <input type="hidden" name="status" value="approved" />
+        <button class="copy-btn" type="submit">Approve</button>
+      </form>
+      <form method="post" action="{{ url_for('submission_status', submission_id=s.id) }}">
+        <input type="hidden" name="status" value="rejected" />
+        <button class="copy-btn" type="submit">Reject</button>
+      </form>
+      <form method="post" action="{{ url_for('submission_status', submission_id=s.id) }}">
+        <input type="hidden" name="status" value="pending" />
+        <button class="copy-btn" type="submit">Mark pending</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="empty"><p><strong>No submissions yet.</strong></p><p>Use the <a href="{{ url_for('submit_prompt') }}">submit form</a> to add one.</p></div>
+{% endif %}
+{% endblock %}

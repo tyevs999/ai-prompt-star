@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ collection.title }} — Collections — AI Prompt Star{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ url_for('collections') }}">← Collections</a> / {{ collection.title }}</p>
+<section class="hero" style="padding-top:0;">
+  <p class="card-category" style="margin-bottom: 14px;">Collection</p>
+  <h1>{{ collection.title }}</h1>
+  <p>{{ collection.description }}</p>
+</section>
+
+<div class="grid">
+  {% for p in prompts %}
+  <a class="card" href="{{ url_for('prompt_detail', prompt_id=p.id) }}">
+    <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
+      <span class="card-category" style="margin-bottom:0;">{{ p.category }}</span>
+      <span class="tag">{{ p.difficulty }}</span>
+    </div>
+    <h3>{{ p.title }}</h3>
+    <p>{{ p.goal }}</p>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

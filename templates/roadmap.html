@@ -3,9 +3,9 @@
 {% block content %}
 <section class="hero">
   <p class="card-category" style="margin-bottom: 14px;">Roadmap</p>
-  <h1>Where AI Prompt Star is headed</h1>
-  <p>A practical plan for turning AI Prompt Star into a go-to tool for getting better results from AI. We ship in phases so we can deliver value early, learn from real use, and keep things simple.</p>
-  <p class="stats"><strong>Status:</strong> Phase 0 (MVP) shipped &middot; <strong>Next:</strong> Phase 1 (discoverability &amp; quality) &middot; <strong>Last updated:</strong> 2026-12-14</p>
+  <h1>AI Prompt Star roadmap (Phases 0–4 shipped)</h1>
+  <p>A practical plan turned into a working product. Phases 0–4 are shipped in MVP scope, with clear notes on what’s local/demo vs. production-grade.</p>
+  <p class="stats"><strong>Status:</strong> Phases 0–4 shipped (MVP scope) &middot; <strong>Last updated:</strong> 2026-12-15</p>
 </section>
 
 <div class="panel">
@@ -13,150 +13,77 @@
   <p>Help people get consistently better results from AI by giving them <strong>ready-to-use prompts, real sample data, and a fast way to test</strong>&mdash;without requiring prompt-engineering expertise.</p>
 </div>
 
-<div class="panel">
-  <h2>How we prioritize</h2>
-  <ul class="roadmap-list">
-    <li><strong>User value</strong> &mdash; does it help someone get a better AI result faster?</li>
-    <li><strong>Confidence</strong> &mdash; do we have evidence (feedback, usage, requests)?</li>
-    <li><strong>Effort</strong> &mdash; can we ship a small, reliable version quickly?</li>
-    <li><strong>Reuse</strong> &mdash; does it improve many prompts/workflows, not just one?</li>
-    <li><strong>Risk</strong> &mdash; prefer changes that are easy to validate and roll back.</li>
-  </ul>
-  <p class="muted" style="margin-top: 12px;">Default rule: ship the smallest useful slice, measure, then expand.</p>
-</div>
-
 <div class="panel roadmap-section">
-  <span class="phase-label">Now (MVP) — shipped (2026-12-14)</span>
+  <span class="phase-label">Shipped (2026-12-14)</span>
   <h2>Phase 0: Useful prompt library</h2>
-  <p class="muted">The foundation: a browsable set of high-quality prompts anyone can use immediately.</p>
   <ul class="roadmap-list">
-    <li><strong>Curated prompt catalog</strong> — 12 prompts across writing, coding, analysis, marketing, learning, and productivity.</li>
-    <li><strong>Sample data per prompt</strong> — each prompt includes example input and an example of good output.</li>
-    <li><strong>One-click test links</strong> — open a prompt in ChatGPT, Claude, Gemini, Copilot, or Perplexity.</li>
-    <li><strong>Copy-to-clipboard</strong> — quickly copy a prompt or its sample input.</li>
-    <li><strong>Search &amp; category filter</strong> — find the right prompt fast.</li>
-    <li><strong>Roadmap &amp; docs</strong> — transparent direction and easy local setup.</li>
-    <li><strong>Basic tests</strong> — smoke/data-integrity tests for routes and prompt catalog.</li>
+    <li><strong>Curated prompt catalog</strong> — prompts across core categories with copy-ready templates.</li>
+    <li><strong>Sample data per prompt</strong> — example input and example output.</li>
+    <li><strong>One-click test links</strong> — ChatGPT, Claude, Gemini, Copilot, Perplexity.</li>
+    <li><strong>Copy, search, category filter</strong> + docs/tests.</li>
   </ul>
-  <p class="muted" style="margin-top: 12px;"><strong>Exit criteria (met):</strong> app runs locally with one command; every prompt has goal/template/sample input/sample output/tips; core routes return 200; tests pass.</p>
 </div>
 
 <div class="panel roadmap-section">
-  <span class="phase-label">Next</span>
+  <span class="phase-label">Shipped (2026-12-15)</span>
   <h2>Phase 1: Discoverability &amp; prompt quality</h2>
-  <p class="muted">Make it easier to find the right prompt and trust that it works.</p>
   <ul class="roadmap-list">
-    <li><strong>Tag-based filtering &amp; sorting</strong> — filter by tag/use case; sort by newest/popular/recommended.</li>
-    <li><strong>Prompt detail enrichment</strong> — add "when to use / when not to use", expected inputs, and variations.</li>
-    <li><strong>Prompt quality checklist</strong> — a consistent rubric (clear role, task, constraints, format, examples) applied to every prompt.</li>
-    <li><strong>Catalog expansion</strong> — add prompts for data analysis, HR, sales, support, and education (target: 25+ total).</li>
-    <li><strong>Model-specific notes</strong> — practical tips for how a prompt behaves in different engines.</li>
-    <li><strong>Feedback widget</strong> — "Was this prompt helpful?" (thumbs up/down + optional comment).</li>
-    <li><strong>Improved search</strong> — match placeholders/keywords and rank better results.</li>
-    <li><strong>Metadata</strong> — difficulty (beginner/intermediate/advanced) and estimated time to use.</li>
+    <li><strong>25 prompts across 11 categories</strong> (incl. Data Analysis, HR, Sales, Support, Education).</li>
+    <li><strong>Tag, difficulty, and sort filters</strong> + improved search.</li>
+    <li><strong>Prompt enrichment</strong>: when to use/not use, expected output format, variations.</li>
+    <li><strong>Quality checklist &amp; model notes</strong> on every prompt detail page.</li>
+    <li><strong>Feedback widget</strong> (helpful / not helpful + comment).</li>
   </ul>
-  <p class="muted" style="margin-top: 12px;"><strong>Success measures:</strong> 25+ prompts across 8+ categories; 100% pass the quality checklist; category+tag filtering; feedback captured on prompt pages.</p>
 </div>
 
 <div class="panel roadmap-section">
-  <span class="phase-label">Planned</span>
+  <span class="phase-label">Shipped (2026-12-15, MVP)</span>
   <h2>Phase 2: Personalization &amp; workflow</h2>
-  <p class="muted">Help people adapt prompts to their own work and reuse them.</p>
   <ul class="roadmap-list">
-    <li><strong>Prompt builder with variables</strong> — detect <code>{placeholders}</code>, render a form, generate a ready-to-run prompt.</li>
-    <li><strong>Save favorites</strong> — bookmark prompts (localStorage MVP, no account required).</li>
-    <li><strong>Personal prompt library</strong> — user accounts to save, edit, and organize custom prompts.</li>
-    <li><strong>Prompt history &amp; versioning</strong> — track edits and compare versions.</li>
-    <li><strong>Collections / playlists</strong> — grouped prompts for a workflow (e.g., "Launch a blog post").</li>
-    <li><strong>Export</strong> — copy/download as Markdown or JSON; "copy as system + user message".</li>
-    <li><strong>Shareable links</strong> — URL that preserves filled-in variables (opt-in).</li>
+    <li><strong>Prompt builder</strong> — fill <code>{placeholders}</code> and generate a ready-to-run prompt.</li>
+    <li><strong>Favorites</strong> — saved in your browser (localStorage) with export/clear.</li>
+    <li><strong>Collections</strong> — curated workflow playlists.</li>
+    <li><strong>Export</strong> — per-prompt Markdown/JSON and export-all JSON.</li>
   </ul>
-  <p class="muted" style="margin-top: 12px;"><strong>Success measures:</strong> users can fill placeholders without manual editing; favorites persist and export; 3+ starter collections. <strong>Dependency:</strong> choose persistence for accounts (e.g., SQLite + simple auth) before personal library.</p>
+  <p class="muted" style="margin-top:10px;"><strong>Note:</strong> account-backed sync/multi-device library is deferred (MVP works without login).</p>
 </div>
 
 <div class="panel roadmap-section">
-  <span class="phase-label">Planned</span>
+  <span class="phase-label">Shipped (2026-12-15, local demo)</span>
   <h2>Phase 3: Community &amp; collaboration</h2>
-  <p class="muted">Let the best prompts surface through real use.</p>
   <ul class="roadmap-list">
-    <li><strong>Community submissions</strong> — submit a prompt with sample input/output for review.</li>
-    <li><strong>Moderation queue</strong> — review/approve flow to keep quality high.</li>
-    <li><strong>Ratings &amp; reviews</strong> — surface what actually works.</li>
-    <li><strong>Comments &amp; improvement suggestions</strong> — iterate on prompts in the open.</li>
-    <li><strong>Team workspaces</strong> — shared prompt libraries for teams with roles/permissions.</li>
-    <li><strong>Public profiles &amp; sharing</strong> — share a prompt or collection via link.</li>
+    <li><strong>Community submissions</strong> — submit a prompt with sample input/output.</li>
+    <li><strong>Moderation queue</strong> — approve/reject/pending (local JSON demo).</li>
+    <li><strong>Ratings &amp; comments</strong> — 1–5 ratings + feedback comments.</li>
+    <li><strong>Shareable links</strong> — prompts, collections, exports.</li>
   </ul>
-  <p class="muted" style="margin-top: 12px;"><strong>Risks &amp; mitigations:</strong> low-quality/spam submissions → moderation queue, required sample I/O, checklist gate; unsafe content → guidelines and reporting.</p>
+  <p class="muted" style="margin-top:10px;"><strong>Note:</strong> production multi-user moderation would add auth + database.</p>
 </div>
 
 <div class="panel roadmap-section">
-  <span class="phase-label">Exploring</span>
+  <span class="phase-label">Shipped (2026-12-15, MVP)</span>
   <h2>Phase 4: Power features &amp; integrations</h2>
-  <p class="muted">For advanced users and teams who want prompts in their workflow.</p>
   <ul class="roadmap-list">
-    <li><strong>API</strong> — read/search prompts programmatically; export packs.</li>
-    <li><strong>Prompt testing &amp; evaluation</strong> — run a prompt against sample cases and compare outputs (A/B notes).</li>
-    <li><strong>Prompt linting</strong> — automated checks for missing context, unclear output format, or risky instructions.</li>
-    <li><strong>Integrations</strong> — browser extension, Slack/Teams command, IDE snippet export.</li>
-    <li><strong>Localization</strong> — prompts and UI in multiple languages.</li>
-    <li><strong>Analytics (privacy-respecting)</strong> — see which prompts are used and where users get stuck.</li>
-    <li><strong>CLI</strong> — pull prompts into a local workflow.</li>
+    <li><strong>API</strong> — <code>/api/prompts</code>, <code>/api/prompts/&lt;id&gt;</code>, <code>/api/stats</code>.</li>
+    <li><strong>Linting</strong> — <code>/api/lint/&lt;id&gt;</code> quality checks.</li>
+    <li><strong>Exports</strong> — Markdown/JSON per prompt + all-prompts JSON.</li>
+    <li><strong>Local analytics</strong> — privacy-respecting event log stored locally (no 3rd-party tracking).</li>
   </ul>
-  <p class="muted" style="margin-top: 12px;"><strong>Risks &amp; mitigations:</strong> provider URL changes → keep engine links configurable and test periodically; scope creep → treat integrations as prototypes until adoption is proven.</p>
-</div>
-
-<div class="panel roadmap-section">
-  <h2>Milestones (suggested sequence)</h2>
-  <p class="muted" style="margin-bottom: 12px;">Dates are intentionally relative; we prioritize validated value over a fixed calendar.</p>
-  <ul class="roadmap-list">
-    <li><strong>M0 — MVP (2026-12-14, shipped):</strong> usable prompt library. <em>Done when:</em> catalog, sample data, engine links, docs, tests.</li>
-    <li><strong>M1 — Better discovery (next):</strong> find the right prompt fast. <em>Done when:</em> tag filter + 25 prompts + quality checklist + feedback.</li>
-    <li><strong>M2 — Build your own (after M1):</strong> personalize &amp; reuse. <em>Done when:</em> placeholder builder + favorites + export.</li>
-    <li><strong>M3 — Community (after M2):</strong> shared quality. <em>Done when:</em> submissions + moderation + ratings.</li>
-    <li><strong>M4 — Workflow power (after M3):</strong> integrations &amp; scale. <em>Done when:</em> API + linter + one integration prototype.</li>
-  </ul>
+  <p class="muted" style="margin-top:10px;"><strong>Next integrations:</strong> browser extension, Slack/Teams, IDE/CLI package, full localization.</p>
 </div>
 
 <div class="panel">
-  <h2>Risks &amp; cross-cutting concerns</h2>
+  <h2>Milestones</h2>
   <ul class="roadmap-list">
-    <li><strong>Prompt quality drift</strong> — mitigate with a checklist, required sample I/O, and review.</li>
-    <li><strong>Engine link rot</strong> — keep links data-driven (<code>prompts_data.py</code>), verify periodically.</li>
-    <li><strong>Over-complexity</strong> — keep the core library usable without accounts.</li>
-    <li><strong>Privacy</strong> — collect minimal data; prefer localStorage before accounts/analytics; be transparent.</li>
-    <li><strong>Maintenance</strong> — add tests for every new route/field; keep docs in sync.</li>
-  </ul>
-</div>
-
-<div class="panel">
-  <h2>Guiding principles</h2>
-  <ul class="roadmap-list">
-    <li><strong>Practical over flashy</strong> — every prompt should be copy-paste useful.</li>
-    <li><strong>Show, don't tell</strong> — real sample data and example outputs beat abstract advice.</li>
-    <li><strong>Engine-agnostic</strong> — prompts should work across major AI tools.</li>
-    <li><strong>Honest about limits</strong> — AI outputs need review; we don't oversell.</li>
-    <li><strong>Simple first</strong> — ship the smallest thing that helps, then iterate.</li>
-    <li><strong>Trust through quality</strong> — clear structure, tested prompts, and transparent notes.</li>
-  </ul>
-</div>
-
-<div class="panel">
-  <h2>Feature backlog (unsorted ideas)</h2>
-  <ul class="roadmap-list">
-    <li>"Remix this prompt" button that suggests variations.</li>
-    <li>Prompt of the day / featured prompt.</li>
-    <li>Dark mode.</li>
-    <li>Keyboard shortcuts and command palette.</li>
-    <li>Import prompts from a YAML/JSON file.</li>
-    <li>Prompt collections for specific roles (PM, engineer, marketer, teacher).</li>
-    <li>"Copy as system + user message" for API users.</li>
-    <li>Side-by-side prompt variations.</li>
-    <li>Model comparison notes (same prompt, different engines).</li>
-    <li>Accessibility pass (WCAG) and mobile polish.</li>
+    <li><strong>M0 (2026-12-14):</strong> MVP prompt library — ✅ shipped.</li>
+    <li><strong>M1 (2026-12-15):</strong> Discovery &amp; quality — ✅ shipped.</li>
+    <li><strong>M2 (2026-12-15):</strong> Personalization &amp; workflow — ✅ shipped.</li>
+    <li><strong>M3 (2026-12-15):</strong> Community (local demo) — ✅ shipped.</li>
+    <li><strong>M4 (2026-12-15):</strong> Power features (MVP) — ✅ shipped.</li>
   </ul>
 </div>
 
 <div class="callout">
-  <p><strong>Want to influence the roadmap?</strong> Open an issue or PR on <a href="https://github.com/tyevs999/ai-prompt-star" target="_blank" rel="noopener">GitHub</a>. For a new prompt, include the use case, template (with <code>{placeholders}</code>), sample input/output, and which engines you tested. For a feature, include the problem, who benefits, the smallest useful version, and how we’ll know it worked. See the full <a href="https://github.com/tyevs999/ai-prompt-star/blob/main/ROADMAP.md" target="_blank" rel="noopener">ROADMAP.md</a> for details.</p>
+  <p><strong>Full details:</strong> see <a href="https://github.com/tyevs999/ai-prompt-star/blob/main/ROADMAP.md" target="_blank" rel="noopener">ROADMAP.md</a>. Want to influence what’s next? Open an issue or PR on <a href="https://github.com/tyevs999/ai-prompt-star" target="_blank" rel="noopener">GitHub</a>.</p>
 </div>
 {% endblock %}

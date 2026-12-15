@@ -15,6 +15,10 @@
         </a>
         <nav class="nav">
           <a href="{{ url_for('index') }}" class="nav-link">Prompts</a>
+          <a href="{{ url_for('builder') }}" class="nav-link">Builder</a>
+          <a href="{{ url_for('collections') }}" class="nav-link">Collections</a>
+          <a href="{{ url_for('favorites') }}" class="nav-link">Favorites</a>
+          <a href="{{ url_for('submit_prompt') }}" class="nav-link">Submit</a>
           <a href="{{ url_for('roadmap') }}" class="nav-link">Roadmap</a>
           <a href="https://github.com/tyevs999/ai-prompt-star" class="nav-link" target="_blank" rel="noopener">GitHub</a>
         </nav>
@@ -28,7 +32,7 @@
     <footer class="site-footer">
       <div class="container footer-inner">
         <p><strong>AI Prompt Star</strong> — ready-to-use prompts with sample data. Test them in your favorite AI engine.</p>
-        <p class="muted">Built with Flask. Prompts are examples — review outputs before using them in production.</p>
+        <p class="muted">Built with Flask. Prompts are examples — review outputs before using them in production. <a href="{{ url_for('api_stats') }}">API stats</a> · <a href="{{ url_for('export_all_json') }}">Export all (JSON)</a></p>
       </div>
     </footer>
   </body>

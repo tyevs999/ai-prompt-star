@@ -4,12 +4,16 @@
 <p class="breadcrumb"><a href="{{ url_for('index') }}">← All prompts</a> / {{ prompt.category }}</p>
 
 <div class="detail-header">
-  <span class="card-category">{{ prompt.category }}</span>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <span class="card-category" style="margin-bottom:0;">{{ prompt.category }}</span>
+    <span class="tag">{{ prompt.difficulty }}</span>
+    <span class="tag">Quality: {{ quality.score }}%</span>
+  </div>
   <h1>{{ prompt.title }}</h1>
   <p class="goal">{{ prompt.goal }}</p>
   <div class="tags" style="margin-top: 12px;">
     {% for tag in prompt.tags %}
-    <span class="tag">{{ tag }}</span>
+    <a class="tag" href="{{ url_for('index', tag=tag) }}">{{ tag }}</a>
     {% endfor %}
   </div>
 </div>
@@ -22,6 +26,8 @@
       <pre class="prompt-block" id="prompt-template">{{ prompt.prompt_template }}</pre>
       <div class="copy-row">
         <button class="copy-btn" data-copy-target="prompt-template">Copy prompt</button>
+        <button class="copy-btn" id="save-favorite" data-prompt-id="{{ prompt.id }}" data-prompt-title="{{ prompt.title }}">Save to favorites</button>
+        <a class="copy-btn" href="{{ url_for('builder', prompt=prompt.id) }}" style="text-decoration:none;">Open in builder</a>
         <span class="copy-status" id="status-prompt-template"></span>
       </div>
     </section>
@@ -43,12 +49,55 @@
     </section>
 
     <section class="panel">
+      <h2>When to use / when not to use</h2>
+      <p><strong>Use when:</strong> {{ prompt.when_to_use }}</p>
+      <p><strong>Avoid when:</strong> {{ prompt.when_not_to_use }}</p>
+      <p><strong>Expected output format:</strong> {{ prompt.expected_output_format }}</p>
+    </section>
+
+    <section class="panel">
       <h2>Tips for better results</h2>
       <ul class="tips-list">
         {% for tip in prompt.tips %}
         <li>{{ tip }}</li>
         {% endfor %}
       </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Variations to try</h2>
+      <ul class="tips-list">
+        {% for v in prompt.variations %}
+        <li>{{ v }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Feedback</h2>
+      <p class="muted" style="margin-bottom:10px;">Was this prompt helpful? (saved locally on this server for demo)</p>
+      <div class="copy-row">
+        <button class="copy-btn" id="helpful-yes">👍 Helpful</button>
+        <button class="copy-btn" id="helpful-no">👎 Not quite</button>
+        <span class="copy-status" id="feedback-status"></span>
+      </div>
+      <div style="margin-top:10px;">
+        <label for="feedback-comment" class="muted" style="font-size:0.9rem;">Optional comment</label>
+        <textarea id="feedback-comment" rows="3" style="width:100%; margin-top:6px; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:var(--sans);"></textarea>
+      </div>
+      <hr class="divider" />
+      <p class="muted" style="margin-bottom:10px;">Rate this prompt (1-5). {% if avg_rating %}Current avg: <strong>{{ avg_rating }}</strong> ({{ rating_count }} ratings).{% else %}No ratings yet.{% endif %}</p>
+      <div class="copy-row">
+        <select id="rating-value" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px;">
+          <option value="5">5 - Excellent</option>
+          <option value="4">4 - Good</option>
+          <option value="3">3 - Ok</option>
+          <option value="2">2 - Needs work</option>
+          <option value="1">1 - Not useful</option>
+        </select>
+        <button class="copy-btn" id="submit-rating">Submit rating</button>
+        <span class="copy-status" id="rating-status"></span>
+      </div>
     </section>
   </div>
 
@@ -85,13 +134,29 @@
     </section>
 
     <section class="panel">
-      <h2>How to use</h2>
-      <ol class="tips-list">
-        <li>Copy the prompt template.</li>
-        <li>Replace the <code>{placeholders}</code> with your real info (or use the sample input to try it).</li>
-        <li>Click an engine link to test it.</li>
-        <li>Iterate: ask for a shorter version, a different tone, or more detail.</li>
-      </ol>
+      <h2>Model-specific notes</h2>
+      <p class="muted">{{ prompt.model_notes }}</p>
+      <p class="muted" style="margin-top:10px;"><strong>Tip:</strong> If an engine ignores URL-prefilled text, use “Copy prompt” and paste manually.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Prompt quality checklist</h2>
+      <ul class="tips-list">
+        {% for k, v in quality.checks.items() %}
+        <li>{{ "✅" if v else "⚠️" }} {{ k.replace('_', ' ') }}</li>
+        {% endfor %}
+      </ul>
+      <p class="muted" style="margin-top:10px;">Score: {{ quality.passed }}/{{ quality.total }}</p>
+    </section>
+
+    <section class="panel">
+      <h2>Export & API</h2>
+      <ul class="tips-list">
+        <li><a href="{{ url_for('export_prompt_md', prompt_id=prompt.id) }}">Download as Markdown</a></li>
+        <li><a href="{{ url_for('export_prompt_json', prompt_id=prompt.id) }}">Download as JSON</a></li>
+        <li><a href="{{ url_for('api_prompt', prompt_id=prompt.id) }}" target="_blank" rel="noopener">View via API (JSON)</a></li>
+        <li><a href="{{ url_for('api_lint', prompt_id=prompt.id) }}" target="_blank" rel="noopener">Lint this prompt (API)</a></li>
+      </ul>
     </section>
   </aside>
 </div>
@@ -107,16 +172,56 @@
       navigator.clipboard.writeText(text).then(function () {
         if (status) { status.textContent = 'Copied!'; setTimeout(function () { status.textContent = ''; }, 2000); }
       }).catch(function () {
-        // Fallback
         var ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
+        ta.value = text; document.body.appendChild(ta); ta.select();
         try { document.execCommand('copy'); if (status) { status.textContent = 'Copied!'; setTimeout(function () { status.textContent = ''; }, 2000); } }
         catch (e) { if (status) { status.textContent = 'Copy failed'; } }
         document.body.removeChild(ta);
       });
     });
+  });
+
+  // Favorites (localStorage)
+  var favBtn = document.getElementById('save-favorite');
+  function getFavs() { try { return JSON.parse(localStorage.getItem('aps_favorites') || '[]'); } catch(e) { return []; } }
+  function setFavs(v) { localStorage.setItem('aps_favorites', JSON.stringify(v)); }
+  function refreshFavBtn() {
+    if (!favBtn) return;
+    var id = favBtn.getAttribute('data-prompt-id');
+    var favs = getFavs();
+    var exists = favs.some(function(f){ return f.id === id; });
+    favBtn.textContent = exists ? 'Saved to favorites' : 'Save to favorites';
+  }
+  if (favBtn) {
+    refreshFavBtn();
+    favBtn.addEventListener('click', function() {
+      var id = favBtn.getAttribute('data-prompt-id');
+      var title = favBtn.getAttribute('data-prompt-title');
+      var favs = getFavs();
+      var idx = favs.findIndex(function(f){ return f.id === id; });
+      if (idx >= 0) { favs.splice(idx,1); } else { favs.push({id:id, title:title}); }
+      setFavs(favs); refreshFavBtn();
+    });
+  }
+
+  // Feedback
+  function sendFeedback(helpful) {
+    var status = document.getElementById('feedback-status');
+    var comment = document.getElementById('feedback-comment').value || '';
+    fetch('/api/feedback', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prompt_id: '{{ prompt.id }}', helpful: helpful, comment: comment})})
+      .then(r => r.json()).then(() => { status.textContent = 'Thanks for the feedback!'; setTimeout(()=>status.textContent='', 2500); })
+      .catch(() => { status.textContent = 'Could not save feedback.'; });
+  }
+  document.getElementById('helpful-yes').addEventListener('click', function(){ sendFeedback(true); });
+  document.getElementById('helpful-no').addEventListener('click', function(){ sendFeedback(false); });
+
+  // Rating
+  document.getElementById('submit-rating').addEventListener('click', function(){
+    var status = document.getElementById('rating-status');
+    var rating = parseInt(document.getElementById('rating-value').value, 10);
+    fetch('/api/ratings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prompt_id: '{{ prompt.id }}', rating: rating, comment: ''})})
+      .then(r => r.json()).then(() => { status.textContent = 'Rating saved!'; setTimeout(()=>status.textContent='', 2500); })
+      .catch(() => { status.textContent = 'Could not save rating.'; });
   });
 </script>
 {% endblock %}

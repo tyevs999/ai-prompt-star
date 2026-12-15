@@ -5,7 +5,7 @@
   <p class="card-category" style="margin-bottom: 14px;">Prompt Library</p>
   <h1>Better AI results start with a better prompt.</h1>
   <p>Browse ready-to-use prompt templates with real sample data. Copy one, fill in your details, and test it in your favorite AI engine.</p>
-  <p class="stats"><strong>{{ total_count }}</strong> curated prompts across <strong>{{ categories|length }}</strong> categories.</p>
+  <p class="stats"><strong>{{ total_count }}</strong> curated prompts across <strong>{{ categories|length }}</strong> categories. Showing <strong>{{ result_count }}</strong>.</p>
 </section>
 
 <form class="filters" method="get" action="{{ url_for('index') }}">
@@ -23,10 +23,38 @@
     </select>
   </div>
   <div class="filter-group">
+    <label for="tag">Tag</label>
+    <select id="tag" name="tag">
+      <option value="">All tags</option>
+      {% for t in tags %}
+      <option value="{{ t }}" {% if t.lower() == active_tag %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-group">
+    <label for="difficulty">Difficulty</label>
+    <select id="difficulty" name="difficulty">
+      <option value="">All levels</option>
+      {% for d in ['Beginner','Intermediate','Advanced'] %}
+      <option value="{{ d }}" {% if d == active_difficulty %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-group">
+    <label for="sort">Sort</label>
+    <select id="sort" name="sort">
+      <option value="recommended" {% if active_sort=='recommended' %}selected{% endif %}>Recommended</option>
+      <option value="az" {% if active_sort=='az' %}selected{% endif %}>A–Z</option>
+      <option value="za" {% if active_sort=='za' %}selected{% endif %}>Z–A</option>
+      <option value="category" {% if active_sort=='category' %}selected{% endif %}>Category</option>
+      <option value="difficulty" {% if active_sort=='difficulty' %}selected{% endif %}>Difficulty</option>
+    </select>
+  </div>
+  <div class="filter-group">
     <label>&nbsp;</label>
     <button type="submit" class="btn">Filter</button>
   </div>
-  {% if q or active_category %}
+  {% if q or active_category or active_tag or active_difficulty or active_sort != 'recommended' %}
   <div class="filter-group">
     <label>&nbsp;</label>
     <a class="btn btn-secondary" href="{{ url_for('index') }}">Clear</a>
@@ -38,11 +66,14 @@
 <div class="grid">
   {% for p in prompts %}
   <a class="card" href="{{ url_for('prompt_detail', prompt_id=p.id) }}">
-    <span class="card-category">{{ p.category }}</span>
+    <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
+      <span class="card-category" style="margin-bottom:0;">{{ p.category }}</span>
+      <span class="tag">{{ p.difficulty }}</span>
+    </div>
     <h3>{{ p.title }}</h3>
     <p>{{ p.goal }}</p>
     <div class="tags">
-      {% for tag in p.tags %}
+      {% for tag in p.tags[:5] %}
       <span class="tag">{{ tag }}</span>
       {% endfor %}
     </div>

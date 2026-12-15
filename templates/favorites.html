@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Favorites — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Your Library</p>
+  <h1>Saved favorites</h1>
+  <p>Favorites are saved in your browser (localStorage). No account needed.</p>
+</section>
+
+<div class="panel">
+  <div class="copy-row" style="margin-top:0;">
+    <button class="copy-btn" id="export-favs">Export favorites (JSON)</button>
+    <button class="copy-btn" id="clear-favs">Clear favorites</button>
+    <span class="copy-status" id="fav-status"></span>
+  </div>
+</div>
+
+<div id="favorites-root" class="grid"></div>
+<div id="favorites-empty" class="empty" style="display:none;">
+  <p><strong>No favorites yet.</strong></p>
+  <p>Browse <a href="{{ url_for('index') }}">prompts</a> and click “Save to favorites”.</p>
+</div>
+
+<script>
+  const allPrompts = {{ prompts|map(attribute='id')|list|tojson }};
+  const promptMeta = {
+    {% for p in prompts %}
+    {{ p.id|tojson }}: {title: {{ p.title|tojson }}, category: {{ p.category|tojson }}, goal: {{ p.goal|tojson }}, difficulty: {{ p.difficulty|tojson }} },
+    {% endfor %}
+  };
+  function getFavs(){ try { return JSON.parse(localStorage.getItem('aps_favorites')||'[]'); } catch(e){ return []; } }
+  function setFavs(v){ localStorage.setItem('aps_favorites', JSON.stringify(v)); }
+  function render(){
+    const root = document.getElementById('favorites-root');
+    const empty = document.getElementById('favorites-empty');
+    const favs = getFavs().filter(f => promptMeta[f.id]);
+    root.innerHTML = '';
+    if (!favs.length){ empty.style.display='block'; return; }
+    empty.style.display='none';
+    favs.forEach(f => {
+      const p = promptMeta[f.id];
+      const a = document.createElement('a');
+      a.className = 'card';
+      a.href = '/prompts/' + encodeURIComponent(f.id);
+      a.innerHTML = `<div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;"><span class="card-category" style="margin-bottom:0;">${p.category}</span><span class="tag">${p.difficulty}</span></div><h3></h3><p></p><div class="copy-row"><button class="copy-btn" data-remove="${f.id}">Remove</button></div>`;
+      a.querySelector('h3').textContent = p.title;
+      a.querySelector('p').textContent = p.goal;
+      a.querySelector('[data-remove]').addEventListener('click', function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        setFavs(getFavs().filter(x => x.id !== f.id)); render();
+      });
+      root.appendChild(a);
+    });
+  }
+  render();
+  document.getElementById('clear-favs').addEventListener('click', function(){
+    if (confirm('Clear all favorites?')) { setFavs([]); render(); }
+  });
+  document.getElementById('export-favs').addEventListener('click', function(){
+    const blob = new Blob([JSON.stringify(getFavs(), null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='ai-prompt-star-favorites.json'; a.click();
+    URL.revokeObjectURL(url);
+    const s = document.getElementById('fav-status'); s.textContent='Exported!'; setTimeout(()=>s.textContent='',2000);
+  });
+</script>
+{% endblock %}

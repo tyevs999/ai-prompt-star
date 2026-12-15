@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Prompt Builder — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Builder</p>
+  <h1>Build a prompt with your own details</h1>
+  <p>Select a prompt, fill in the placeholders, and copy a ready-to-run version. Everything runs in your browser.</p>
+</section>
+
+<div class="panel">
+  <form method="get" action="{{ url_for('builder') }}" class="filters" style="margin-bottom:0;">
+    <div class="filter-group" style="min-width:320px; flex:1;">
+      <label for="prompt">Choose a prompt</label>
+      <select id="prompt" name="prompt">
+        {% for p in prompts %}
+        <option value="{{ p.id }}" {% if selected and p.id == selected.id %}selected{% endif %}>{{ p.title }} ({{ p.category }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>&nbsp;</label>
+      <button class="btn" type="submit">Load</button>
+    </div>
+  </form>
+</div>
+
+{% if selected %}
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel">
+      <h2>Fill in placeholders</h2>
+      {% if placeholders %}
+      <p class="muted" style="margin-bottom:12px;">Detected from the template: {% for ph in placeholders %}<code>{{'{'}}{{ph}}{{'}'}}</code> {% endfor %}</p>
+      <div id="ph-fields">
+        {% for ph in placeholders %}
+        <div style="margin-bottom:12px;">
+          <label for="ph-{{ph}}" style="display:block; font-weight:600; margin-bottom:4px;">{{ ph }}</label>
+          <textarea id="ph-{{ph}}" data-ph="{{ph}}" rows="2" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:var(--sans);"></textarea>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">This prompt has no <code>{placeholders}</code>. You can still copy and edit it.</p>
+      {% endif %}
+      <div class="copy-row">
+        <button class="copy-btn" id="fill-sample">Fill with sample data</button>
+        <button class="copy-btn" id="clear-fields">Clear</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Generated prompt</h2>
+      <pre class="prompt-block" id="generated"></pre>
+      <div class="copy-row">
+        <button class="copy-btn" id="copy-generated">Copy generated prompt</button>
+        <span class="copy-status" id="gen-status"></span>
+      </div>
+    </section>
+  </div>
+
+  <aside class="detail-aside">
+    <section class="panel">
+      <h2>Template (original)</h2>
+      <pre class="sample-block" id="original-template">{{ selected.prompt_template }}</pre>
+    </section>
+    <section class="panel">
+      <h2>Sample input</h2>
+      <pre class="sample-block" id="sample-input">{{ selected.sample_input }}</pre>
+      <p class="muted" style="margin-top:10px;">Tip: "Fill with sample data" uses the sample input as a guide; you can still tweak the fields.</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+  const template = {{ selected.prompt_template|tojson }};
+  const sample = {{ selected.sample_input|tojson }};
+  function getValues() {
+    const vals = {};
+    document.querySelectorAll('[data-ph]').forEach(el => { vals[el.dataset.ph] = el.value; });
+    return vals;
+  }
+  function render() {
+    let out = template;
+    const vals = getValues();
+    Object.keys(vals).forEach(k => {
+      out = out.replaceAll('{' + k + '}', vals[k] || '{' + k + '}');
+    });
+    document.getElementById('generated').textContent = out;
+  }
+  document.querySelectorAll('[data-ph]').forEach(el => el.addEventListener('input', render));
+  render();
+
+  document.getElementById('copy-generated').addEventListener('click', function() {
+    const text = document.getElementById('generated').textContent;
+    const status = document.getElementById('gen-status');
+    navigator.clipboard.writeText(text).then(()=>{ status.textContent='Copied!'; setTimeout(()=>status.textContent='',2000); });
+  });
+
+  document.getElementById('clear-fields').addEventListener('click', function() {
+    document.querySelectorAll('[data-ph]').forEach(el => el.value='');
+    render();
+  });
+
+  // naive sample fill: map "key: value" lines from sample input to placeholders
+  document.getElementById('fill-sample').addEventListener('click', function() {
+    const lines = sample.split('\n');
+    const map = {};
+    lines.forEach(line => {
+      const m = line.match(/^([a-zA-Z0-9_]+)\s*:\s*(.*)$/);
+      if (m) { map[m[1]] = m[2]; }
+    });
+    // also put the whole sample into any field named notes/input/text if empty
+    document.querySelectorAll('[data-ph]').forEach(el => {
+      const k = el.dataset.ph;
+      if (map[k]) el.value = map[k];
+      else if (!el.value && ['notes','input','text','brain_dump','customer_message','ticket','metrics','csv_data','material','feedback','email_text','code'].includes(k)) {
+        el.value = sample;
+      }
+    });
+    render();
+  });
+</script>
+{% endif %}
+{% endblock %}

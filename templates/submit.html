@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Submit a Prompt — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Community</p>
+  <h1>Submit a prompt</h1>
+  <p>Share a prompt that worked for you. Submissions are stored locally for review (demo moderation queue). Include sample input/output so others can trust it.</p>
+</section>
+
+{% if success %}
+<div class="panel" style="border-color:#86efac; background:#f0fdf4;">
+  <h2>Submission received</h2>
+  <p>Thanks! Your prompt was saved for review. Submission ID: <code>{{ submission_id }}</code></p>
+  <p class="muted">In this local demo, reviewers can see it on the <a href="{{ url_for('submissions') }}">submissions page</a>.</p>
+</div>
+{% endif %}
+
+{% if errors %}
+<div class="panel" style="border-color:#fca5a5; background:#fef2f2;">
+  <h2>Please fix the following</h2>
+  <ul class="tips-list">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="panel">
+  <form method="post" action="{{ url_for('submit_prompt_post') }}">
+    <div class="filters" style="margin-bottom:0;">
+      <div class="filter-group" style="min-width:280px; flex:1;">
+        <label for="title">Title *</label>
+        <input id="title" name="title" required value="{{ (form.title if form else '') }}" style="padding:10px 12px; border:1px solid var(--border); border-radius:8px;" />
+      </div>
+      <div class="filter-group">
+        <label for="category">Category *</label>
+        <select id="category" name="category" required>
+          <option value="">Select...</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {% if form and form.category==c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <label for="goal"><strong>Goal *</strong></label>
+      <textarea id="goal" name="goal" rows="2" required style="width:100%; margin-top:6px; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:var(--sans);">{{ (form.goal if form else '') }}</textarea>
+    </div>
+    <div style="margin-top:14px;">
+      <label for="prompt_template"><strong>Prompt template *</strong></label>
+      <textarea id="prompt_template" name="prompt_template" rows="8" required style="width:100%; margin-top:6px; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:var(--mono);">{{ (form.prompt_template if form else '') }}</textarea>
+    </div>
+    <div style="margin-top:14px;">
+      <label for="sample_input"><strong>Sample input *</strong></label>
+      <textarea id="sample_input" name="sample_input" rows="5" required style="width:100%; margin-top:6px; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:var(--mono);">{{ (form.sample_input if form else '') }}</textarea>
+    </div>
+    <div style="margin-top:14px;">
+      <label for="sample_output"><strong>Example output *</strong></label>
+      <textarea id="sample_output" name="sample_output" rows="5" required style="width:100%; margin-top:6px; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:var(--mono);">{{ (form.sample_output if form else '') }}</textarea>
+    </div>
+    <div style="margin-top:14px;">
+      <label for="tips"><strong>Tips</strong> (one per line)</label>
+      <textarea id="tips" name="tips" rows="3" style="width:100%; margin-top:6px; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:var(--sans);">{{ (form.tips if form else '') }}</textarea>
+    </div>
+    <div class="filters" style="margin-top:14px; margin-bottom:0;">
+      <div class="filter-group" style="min-width:220px; flex:1;">
+        <label for="tags">Tags (comma separated)</label>
+        <input id="tags" name="tags" value="{{ (form.tags if form else '') }}" style="padding:10px 12px; border:1px solid var(--border); border-radius:8px;" />
+      </div>
+      <div class="filter-group" style="min-width:220px; flex:1;">
+        <label for="author_name">Your name (optional)</label>
+        <input id="author_name" name="author_name" value="{{ (form.author_name if form else '') }}" style="padding:10px 12px; border:1px solid var(--border); border-radius:8px;" />
+      </div>
+      <div class="filter-group" style="min-width:220px; flex:1;">
+        <label for="tested_engines">Tested engines (optional)</label>
+        <input id="tested_engines" name="tested_engines" placeholder="ChatGPT, Claude..." value="{{ (form.tested_engines if form else '') }}" style="padding:10px 12px; border:1px solid var(--border); border-radius:8px;" />
+      </div>
+    </div>
+    <div class="copy-row" style="margin-top:16px;">
+      <button class="btn" type="submit">Submit for review</button>
+      <span class="muted">By submitting, you confirm this is your own work or you have permission to share it.</span>
+    </div>
+  </form>
+</div>
+{% endblock %}

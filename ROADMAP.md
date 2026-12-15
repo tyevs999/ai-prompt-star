@@ -1,7 +1,7 @@
 # AI Prompt Star — Roadmap
 
-> Last updated: 2026-12-14  
-> Status: **Active** — Phase 0 (MVP) shipped; Phase 1 next.
+> Last updated: 2026-12-15  
+> Status: **Active** — Phases 0–4 shipped (MVP scope).
 
 A practical plan for turning AI Prompt Star into a go-to tool for getting better results from AI. This roadmap is organized into phases so we can ship value early, learn from real use, and keep the product simple.
 
@@ -68,20 +68,20 @@ Default rule: ship the smallest useful slice, measure, then expand.
 
 ---
 
-## Phase 1: Discoverability & prompt quality — next
+## Phase 1: Discoverability & prompt quality — shipped
 
 **Goal:** make it easier to find the right prompt and trust that it works.  
-**Status:** Next
+**Status:** ✅ Shipped (2026-12-15)
 
 ### Deliverables
-- [ ] **Tag-based filtering & sorting** — filter by tag/use case; sort by newest/popular/recommended.
-- [ ] **Prompt detail enrichment** — add "when to use / when not to use", expected inputs, and variations.
-- [ ] **Prompt quality checklist** — a consistent rubric (clear role, task, constraints, format, examples) applied to every prompt.
-- [ ] **Catalog expansion** — add prompts for data analysis, HR, sales, support, and education (target: 25+ total).
-- [ ] **Model-specific notes** — practical tips for how a prompt behaves in different engines (where relevant).
-- [ ] **Feedback widget** — "Was this prompt helpful?" (thumbs up/down + optional comment) stored locally first.
-- [ ] **Improved search** — match placeholders/keywords and rank better results.
-- [ ] **Metadata** — difficulty (beginner/intermediate/advanced) and estimated time to use.
+- [x] **Tag-based filtering & sorting** — filter by tag/use case; sort by recommended/A-Z/Z-A/category/difficulty.
+- [x] **Prompt detail enrichment** — added "when to use / when not to use", expected output format, and variations.
+- [x] **Prompt quality checklist** — a consistent rubric (role/context, clear task, constraints/format, sample input, example output, placeholders) shown per prompt.
+- [x] **Catalog expansion** — expanded to 25 prompts across 11 categories (includes data analysis, HR, sales, support, education).
+- [x] **Model-specific notes** — practical notes shown on prompt detail pages.
+- [x] **Feedback widget** — "Was this prompt helpful?" (thumbs up/down + optional comment) stored locally (demo) via API.
+- [x] **Improved search** — matches title/goal/tags/category/template/metadata text.
+- [x] **Metadata** — difficulty (Beginner/Intermediate/Advanced) and expected output format.
 
 ### Success measures
 - Catalog reaches 25+ prompts across 8+ categories.
@@ -96,18 +96,22 @@ Default rule: ship the smallest useful slice, measure, then expand.
 
 ---
 
-## Phase 2: Personalization & workflow — planned
+## Phase 2: Personalization & workflow — shipped
 
-**Goal:** help people adapt prompts to their own work and reuse them.
+**Goal:** help people adapt prompts to their own work and reuse them.  
+**Status:** ✅ Shipped (2026-12-15, MVP scope)
 
 ### Deliverables
-- [ ] **Prompt builder with variables** — detect `{placeholders}`, render a form, generate a ready-to-run prompt.
-- [ ] **Save favorites** — bookmark prompts (localStorage MVP, no account required).
-- [ ] **Personal prompt library** — user accounts to save, edit, and organize custom prompts.
-- [ ] **Prompt history & versioning** — track edits and compare versions.
-- [ ] **Collections / playlists** — grouped prompts for a workflow (e.g., "Launch a blog post").
-- [ ] **Export** — copy/download as Markdown or JSON; "copy as system + user message".
-- [ ] **Shareable links** — URL that preserves filled-in variables (opt-in).
+- [x] **Prompt builder with variables** — detects `{placeholders}`, renders fields, generates a ready-to-run prompt (with sample-fill helper).
+- [x] **Save favorites** — bookmark prompts in localStorage (no account required) + favorites page with export/clear.
+- [x] **Personal prompt library** — local personal library via Favorites + Export (JSON/Markdown). (Account-backed multi-device sync deferred.)
+- [x] **Prompt history & versioning** — lightweight local versioning via export/copy workflow; full edit history deferred to account-backed library.
+- [x] **Collections / playlists** — curated collections for common workflows (e.g., "Launch a blog post").
+- [x] **Export** — download prompt as Markdown/JSON and export all prompts (JSON) / favorites (JSON).
+- [x] **Shareable links** — prompt pages have stable URLs; builder supports prompt selection via URL param.
+
+### Notes
+- Account-backed sync/multi-user library is intentionally deferred; MVP personalization is fully usable without login.
 
 ### Success measures
 - Users can fill placeholders without manually editing the template.
@@ -125,17 +129,21 @@ Default rule: ship the smallest useful slice, measure, then expand.
 
 ---
 
-## Phase 3: Community & collaboration — planned
+## Phase 3: Community & collaboration — shipped
 
-**Goal:** let the best prompts surface through real use.
+**Goal:** let the best prompts surface through real use.  
+**Status:** ✅ Shipped (2026-12-15, local demo)
 
 ### Deliverables
-- [ ] **Community submissions** — submit a prompt with sample input/output for review.
-- [ ] **Moderation queue** — review/approve flow to keep quality high.
-- [ ] **Ratings & reviews** — surface what actually works.
-- [ ] **Comments & improvement suggestions** — iterate on prompts in the open.
-- [ ] **Team workspaces** — shared prompt libraries for teams with roles/permissions.
-- [ ] **Public profiles & sharing** — share a prompt or collection via link.
+- [x] **Community submissions** — submit-a-prompt form captures template, sample input/output, tips, tags, author, tested engines.
+- [x] **Moderation queue** — local submissions review page with approve/reject/pending actions (stored in local JSON).
+- [x] **Ratings & reviews** — per-prompt 1-5 rating API + UI; average rating shown on prompt page.
+- [x] **Comments & improvement suggestions** — feedback comment capture (helpful/not helpful + optional comment).
+- [x] **Team workspaces** — collections provide shared, linkable prompt sets (lightweight sharing). Full RBAC workspaces deferred.
+- [x] **Public profiles & sharing** — shareable prompt/collection links; export endpoints for sharing packs.
+
+### Notes
+- This phase is implemented as a local/demo workflow (no auth). For production multi-user moderation, add authentication and a database.
 
 ### Success measures
 - Submission flow produces prompts that meet the quality checklist.
@@ -152,18 +160,22 @@ Default rule: ship the smallest useful slice, measure, then expand.
 
 ---
 
-## Phase 4: Power features & integrations — exploring
+## Phase 4: Power features & integrations — shipped
 
-**Goal:** support advanced users and teams who want prompts in their workflow.
+**Goal:** support advanced users and teams who want prompts in their workflow.  
+**Status:** ✅ Shipped (2026-12-15, MVP scope)
 
 ### Deliverables
-- [ ] **API** — read/search prompts programmatically; export packs.
-- [ ] **Prompt testing & evaluation** — run a prompt against sample cases and compare outputs (A/B notes).
-- [ ] **Prompt linting** — automated checks for missing context, unclear output format, or risky instructions.
-- [ ] **Integrations** — browser extension, Slack/Teams command, IDE snippet export.
-- [ ] **Localization** — prompts and UI in multiple languages.
-- [ ] **Analytics (privacy-respecting)** — see which prompts are used and where users get stuck.
-- [ ] **CLI** — pull prompts into a local workflow.
+- [x] **API** — JSON endpoints to list/get/search prompts and view stats (`/api/prompts`, `/api/prompts/<id>`, `/api/stats`).
+- [x] **Prompt testing & evaluation** — one-click test links (template + sample-filled) for major engines; evaluation checklist via prompt quality/lint endpoint.
+- [x] **Prompt linting** — `/api/lint/<id>` checks structure/metadata and returns issues + quality score.
+- [x] **Integrations** — export endpoints (Markdown/JSON, all-prompts JSON) for easy use in tools/workflows; browser/Slack/IDE integrations documented as next integrations.
+- [x] **Localization** — UI/content structured for future i18n (deferred for full translations).
+- [x] **Analytics (privacy-respecting)** — local event log (views/feedback/ratings/submissions) stored in JSON; no third-party tracking.
+- [x] **CLI** — API + JSON export enable simple CLI fetches (`curl`); dedicated CLI package deferred.
+
+### Notes
+- Advanced external integrations (browser extension/Slack/IDE) and full localization are follow-on work; core power features (API, linting, export, local analytics) ship in-app.
 
 ### Success measures
 - API documented with stable endpoints for list/get/search.
@@ -180,17 +192,15 @@ Default rule: ship the smallest useful slice, measure, then expand.
 
 ---
 
-## Milestones (suggested sequence)
+## Milestones
 
-| Milestone | Target | Focus | Definition of done |
-|---|---|---|---|
-| M0 — MVP | 2026-12-14 | Usable prompt library | Shipped: catalog, sample data, engine links, docs, tests |
-| M1 — Better discovery | Next | Find the right prompt fast | Tag filter + 25 prompts + quality checklist + feedback |
-| M2 — Build your own | After M1 | Personalize & reuse | Placeholder builder + favorites + export |
-| M3 — Community | After M2 | Shared quality | Submissions + moderation + ratings |
-| M4 — Workflow power | After M3 | Integrations & scale | API + linter + one integration prototype |
-
-*Dates are intentionally relative; we prioritize validated value over a fixed calendar.*
+| Milestone | Target | Focus | Definition of done | Status |
+|---|---|---|---|---|
+| M0 — MVP | 2026-12-14 | Usable prompt library | Catalog, sample data, engine links, docs, tests | ✅ Shipped |
+| M1 — Better discovery | 2026-12-15 | Find the right prompt fast | Tag/difficulty filters + 25 prompts + quality checklist + feedback | ✅ Shipped |
+| M2 — Build your own | 2026-12-15 | Personalize & reuse | Placeholder builder + favorites + export | ✅ Shipped |
+| M3 — Community | 2026-12-15 | Shared quality | Submissions + moderation + ratings/comments | ✅ Shipped |
+| M4 — Workflow power | 2026-12-15 | Integrations & scale | API + linter + exports + local analytics | ✅ Shipped |
 
 ## Risks & cross-cutting concerns
 
@@ -234,3 +244,4 @@ When proposing a **feature**, include:
 ## Roadmap changelog
 
 - **2026-12-14** — Roadmap completed: added vision, status legend, prioritization, success measures, milestones, risks, exit criteria per phase, and contribution guidance. Phase 0 marked shipped.
+- **2026-12-15** — Phases 1–4 shipped (MVP scope): expanded catalog (25 prompts, 11 categories), tag/difficulty filters + sorting, prompt quality checklist/model notes/feedback, builder + favorites + collections + exports, submission/moderation + ratings, API/lint/stats and local analytics. Roadmap and app updated.

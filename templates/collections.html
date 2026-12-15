@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Collections — AI Prompt Star{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="card-category" style="margin-bottom: 14px;">Collections</p>
+  <h1>Prompt playlists for real workflows</h1>
+  <p>Curated groups of prompts you can use together. Save the ones you like to your favorites.</p>
+</section>
+
+<div class="grid">
+  {% for c in collections %}
+  <a class="card" href="{{ url_for('collection_detail', collection_id=c.id) }}">
+    <span class="card-category">Collection</span>
+    <h3>{{ c.title }}</h3>
+    <p>{{ c.description }}</p>
+    <div class="card-meta">{{ c.prompts|length }} prompts</div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -29,3 +29,6 @@ htmlcov/
 .idea/
 .env
 .env.*
+
+# Local runtime data
+/data/
