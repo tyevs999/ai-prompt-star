@@ -88,4 +88,4 @@ ai-prompt-star/
 
 ## License
 
-MIT (add a LICENSE file if you plan to distribute).
+MIT — see [LICENSE](LICENSE).
